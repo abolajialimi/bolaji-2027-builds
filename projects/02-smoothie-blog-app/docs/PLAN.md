@@ -1,0 +1,74 @@
+# Plan — Smoothie, Juice & Tea Brand
+
+*Bolaji, Dec 10, 2026. Zero inventory throughout: print-on-demand, digital delivery, affiliate links. ~5 hrs/week alongside work and training.*
+
+## Phase 1 — Blog foundation (Q1 2027, Jan–Mar)
+Goal: traffic engine running. Recipes only visible; e-commerce locked until Phase 3.
+Content rule: every recipe tells its health story — organic ingredients, quality over quantity, calories, frequency, blood pressure / heartbeat / digestion connection.
+- [ ] Pick platform + domain, clean theme with collection artwork
+- [ ] Publish first 4 posts from existing morning-smoothie recipes (use CONTENT-TEMPLATE.md — story-first format, Post #1 Beet Power already drafted, first 12 mapped)
+- [ ] Weekly cadence: 1 post/week (smoothie / juice / infused tea rotation)
+- [ ] Email list signup from day one
+- [ ] Affiliate links in posts (blenders, ingredients, containers)
+- **Milestone:** 12 posts live, email list growing
+
+## Phase 2 — Digital product + nearby spots (Q2 2027, Apr–Jun)
+Goal: first revenue.
+- [x] Build a 20-recipe structured library and a downloadable 3-recipe PDF sampler for the 30-day guide
+- [ ] Package and quality-check all 20+ story-first recipes into the paid 30-day challenge / ebook ($9–29)
+- [ ] Configure Stripe checkout and secure automatic download delivery; the app currently exposes a gated checkout slot only
+- [x] Implement the nearby spots map/list with smoothie/juice/tea filters, radius, provider-reported open status, place details, and directions fallback links
+- [ ] Create separate Mapbox public tokens for development and production; allow only `localhost:<dev-port>` and the deployed SJT domain, with public map/search read access only
+- [ ] Copy `.env.example` to `.env.local`, set `VITE_MAPBOX_ACCESS_TOKEN`, restart Vite, and verify from the allowed `localhost` origin (not `127.0.0.1`)
+- [ ] Confirm the first launch country is covered by Mapbox Search Box POI data; if not, select a hosted provider with local coverage or curate SJT-owned venue listings
+- [ ] Do not use the public Overpass endpoint as a production fallback; Leaflet is a renderer, not a place-search service. Consider a hosted OSM provider or self-hosting only if operations are budgeted
+- [ ] Test the fallback for missing/invalid token, denied location, provider timeout, empty results, and Mapbox basemap failure; ensure Google Maps and Apple Maps handoff links still work
+- [ ] Verify Search Box results are transient only, attribution is visible, pricing/free-tier usage is monitored, and Mapbox terms permit the exact use case
+- **Milestone:** first digital sale; map live
+
+**Q2 status:** 20-recipe library, downloadable sampler, Mapbox discovery UI, and Google/Apple fallback are implemented. Q2 is not complete: the paid guide needs editorial/nutrition review and secure Stripe delivery; the map needs a restricted public token and launch-area validation. Do not mark the first-sale/map-live milestone complete until validated.
+
+## Website Information Architecture
+
+- `/blog`: recipe journal, filtered by drink type and wellness goal, 12 cards per page.
+- `/nearby`: standalone local discovery page.
+- `/shop`: short locked page in public builds; the Q3/Q4 storefront prototype is enabled only with `VITE_SJT_COMMERCE_PREVIEW=true` in local development.
+
+## Phase 3 — App + store launch (Q3 2027, Jul–Sep)
+Goal: products people can hold.
+- [ ] App: recipe library by goal, weekly prep plans, shopping lists
+- [ ] Cup store: Printful/Printify account, order samples (~$75–90), photograph them
+- [ ] 3D customizer MVP: wrap design + name/text + blank color, exports vendor print file
+- [ ] Stripe checkout (guest + customer login) + vendor API order flow (serverless backend)
+- [ ] Admin dashboard: products, orders, posts, spots, customers, sales reports
+- [ ] Launch collections: Ankara/fruit, faith, abstract, infused tea
+- [ ] Accessories: coasters, tote bags, aprons, water bottles (POD); blender/infusers (affiliate)
+- **Milestone:** first cup order shipped by vendor
+
+## Phase 4 — Book + bundles (Q4 2027, Oct–Dec)
+Goal: author + higher order value.
+- [ ] Compile blog recipes into book manuscript (smoothie, juice, organic tea)
+- [ ] Cover + interior design matching collection artwork
+- [ ] Publish on Amazon KDP: paperback + hardcover (print-on-demand, zero stock)
+- [ ] Gift bundles: book + custom cup + coasters ($79–99)
+- [ ] Recipe card decks, canvas prints, cutting boards added to store
+- **Milestone:** book live on Amazon with my name as author
+
+## Phase 5 — Scale what works (2028)
+- [ ] Subscription: premium recipe plan / monthly challenge club ($7–12/mo)
+- [ ] Featured listings: local shops pay to appear first on the map
+- [ ] Corporate/wellness bulk cup packages
+- [ ] Sponsored content once traffic is real
+- [ ] Review: double down on the top earner, park the rest
+
+## Numbers to watch
+- Pageviews/month (traffic is the hard part — everything else follows)
+- Email subscribers
+- Conversion: digital ~0.1% of readers, cup ~0.075% gets near $1,000/mo combined with ads
+- Revenue by line: ads / affiliate / digital / POD / book royalties
+
+## Rules
+1. Zero inventory — vendors and Amazon hold all stock, never my apartment
+2. One phase at a time; blog post every week no matter what
+3. Design once, sell across products (cup, coaster, apron, canvas, book cover)
+4. Samples before selling anything physical

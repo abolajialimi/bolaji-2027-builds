@@ -1,0 +1,3 @@
+# SJT Docs
+
+Keep learning notes, PDFs, smoothie/juice/tea recipe research, editorial references, and content-planning material here. The canonical story-first post format and language guardrails are in [CONTENT-TEMPLATE.md](CONTENT-TEMPLATE.md); product direction and phase boundaries are in [IDEA.md](IDEA.md) and [PLAN.md](PLAN.md). Record sources for nutritional, dietary, or allergen information and review dates where relevant. Treat calorie values as estimates until verified, and never present recipes as diagnosis or treatment. Nearby search uses transient Mapbox Search Box results with external maps fallback; checkout and secure guide delivery still need provider configuration.

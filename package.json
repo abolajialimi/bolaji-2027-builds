@@ -1,0 +1,24 @@
+{
+  "name": "bolaji-2027-builds",
+  "private": true,
+  "workspaces": [
+    "projects/01-calculator-suite",
+    "projects/02-smoothie-blog-app",
+    "projects/03-passport-photo",
+    "projects/05-resume-builder"
+  ],
+  "scripts": {
+    "dev:calculator": "npm run dev --workspace @bolaji/calculator-suite",
+    "dev:smoothie": "npm run dev --workspace @bolaji/smoothie-blog",
+    "dev:passport": "npm run dev --workspace @bolaji/ai-passport-photo",
+    "dev:resume": "npm run dev --workspace @bolaji/resume-builder",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.1",
+    "@fontsource-variable/newsreader": "^5.3.1",
+    "@fontsource/dm-mono": "^5.3.1"
+  }
+}

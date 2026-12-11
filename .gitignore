@@ -1,0 +1,25 @@
+# OS and editor files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+
+# Dependencies and generated output
+node_modules/
+dist/
+build/
+coverage/
+.next/
+.expo/
+DerivedData/
+*.dSYM/
+
+# Logs and local databases
+*.log
+*.sqlite
+*.db
