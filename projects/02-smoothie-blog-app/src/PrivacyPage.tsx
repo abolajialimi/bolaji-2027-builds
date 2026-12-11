@@ -36,7 +36,7 @@ export function PrivacyPage() {
         <li>If you join the email list, your email address is held by our email service so we can send you recipes. You can unsubscribe at any time.</li>
         <li>Saved recipes stay in your own browser. We never see them.</li>
         <li>Designs and photos you make in the shop’s design studio stay on your device. Nothing is uploaded.</li>
-        <li>The nearby map only uses your location if you allow it, and we don’t keep it. You can search by town or postcode instead.</li>
+        <li>The nearby map starts from your approximate area and only uses your exact location if you allow it. We don’t keep either. You can search by town or postcode instead.</li>
         <li>We don’t sell your information to anyone.</li>
       </ul>
     </Section>
@@ -56,7 +56,7 @@ export function PrivacyPage() {
     </Section>
 
     <Section title="Nearby spots and your location">
-      <p>When you open the Nearby page, it asks your browser for your location, and your browser asks your permission first. Nothing is shared unless you agree, and if you’ve said no before, the page doesn’t ask again. If you agree, your approximate position is sent to <a href="https://www.mapbox.com/legal/privacy" target="_blank" rel="noopener noreferrer">Mapbox</a> to find smoothie, juice and tea places near you, to name your area and country (so distances show in miles or kilometres), and to draw the map. We don’t store your location or the results.</p>
+      <p>When you open the Nearby page, it first shows places around your approximate area. Mapbox works that out from your internet address, as map services do when they load, and it’s usually accurate to a town or city. The page also asks your browser for your exact location, and your browser asks your permission first. Nothing is shared unless you agree, and if you’ve said no before, the page doesn’t ask again. If you agree, your approximate position is sent to <a href="https://www.mapbox.com/legal/privacy" target="_blank" rel="noopener noreferrer">Mapbox</a> to find smoothie, juice and tea places near you, to name your area and country (so distances show in miles or kilometres), and to draw the map. We don’t store your location or the results.</p>
       <p>You can also skip sharing your location and type a town, city or postcode instead. What you type is sent to Mapbox to find that place, and it isn’t stored by SJT either.</p>
       <p>When the map is shown, Mapbox’s map software may also keep a small anonymous identifier in your browser and send Mapbox basic counts of map loads. This happens only on the Nearby page.</p>
       <p>If you choose to open Google Maps or Apple Maps from the list, your search and position are passed to that service, and their own privacy policies apply.</p>

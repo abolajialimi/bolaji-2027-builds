@@ -203,6 +203,7 @@ export default function NearbySpotsMapbox() {
   const [unit, setUnit] = useState<DistanceUnit>(guessedUnit);
   const [radius, setRadius] = useState(() => RADIUS_OPTIONS[guessedUnit()][1].meters);
   const autoLocated = useRef(false);
+  const preciseFound = useRef(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -293,7 +294,7 @@ export default function NearbySpotsMapbox() {
     }
   }
 
-  function useMyLocation() {
+  function useMyLocation(quiet = false) {
     if (!MAPBOX_TOKEN) {
       setError('Add a URL-restricted Mapbox public token to enable results inside SJT. You can still search in Google or Apple Maps below.');
       return;
@@ -305,12 +306,15 @@ export default function NearbySpotsMapbox() {
     setLoading(true);
     setError('');
     navigator.geolocation.getCurrentPosition(async (result) => {
+      preciseFound.current = true;
       const origin = { lat: result.coords.latitude, lon: result.coords.longitude };
       const found = await describeLocation(origin);
       setPlaceLabel(found.label ? `you (${found.label})` : 'your location');
       void searchNearby(origin, applyUnit(found.unit), openNow);
     }, (locationError) => {
       setLoading(false);
+      // When the page asked on its own and the approximate map is already showing, say nothing.
+      if (quiet) return;
       setError(locationError.code === locationError.PERMISSION_DENIED ? 'Location permission was denied. Search by town or postcode instead, allow location in your browser settings, or use another maps app.' : 'Your location could not be determined. Try again or use a maps fallback.');
     }, { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 });
   }
@@ -347,12 +351,35 @@ export default function NearbySpotsMapbox() {
     }
   }
 
-  // Look for nearby places as soon as the page opens. The browser asks the reader first;
-  // if they've already said no, the town or postcode search is there instead.
+  // Without the reader's location, Mapbox can still place them roughly from their internet
+  // address (as any map service sees it). Used to show the map straight away.
+  async function showApproximateArea() {
+    try {
+      const params = new URLSearchParams({ q: 'smoothie juice tea', proximity: 'ip', types: 'poi', limit: '10', language: 'en', access_token: MAPBOX_TOKEN });
+      const response = await fetch(`https://api.mapbox.com/search/searchbox/v1/forward?${params}`);
+      if (!response.ok || preciseFound.current) return;
+      const payload = await response.json() as SearchPayload;
+      const points = (payload.features || []).map((feature) => feature.geometry?.coordinates).filter((point): point is [number, number] => Array.isArray(point));
+      if (!points.length || preciseFound.current) return;
+      const middle = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)];
+      const origin = { lon: middle(points.map((point) => point[0])), lat: middle(points.map((point) => point[1])) };
+      const found = await describeLocation(origin);
+      if (preciseFound.current) return;
+      setPlaceLabel(found.label ? `your area (approximately ${found.label})` : 'your approximate area');
+      await searchNearby(origin, applyUnit(found.unit), openNow);
+    } catch {
+      // No approximate area: the town or postcode search still works.
+    }
+  }
+
+  // Show the map as soon as the page opens: first for the approximate area, then, if the
+  // reader allows it (the browser asks first), right around them.
   useEffect(() => {
-    if (autoLocated.current || !MAPBOX_TOKEN || !navigator.geolocation) return;
+    if (autoLocated.current || !MAPBOX_TOKEN) return;
     autoLocated.current = true;
-    const start = () => useMyLocation();
+    void showApproximateArea();
+    if (!navigator.geolocation) return;
+    const start = () => useMyLocation(true);
     if (!navigator.permissions?.query) { start(); return; }
     navigator.permissions.query({ name: 'geolocation' }).then((status) => {
       if (status.state !== 'denied') start();
@@ -370,7 +397,7 @@ export default function NearbySpotsMapbox() {
   const selectedSpot = filteredSpots.find((spot) => spot.id === selectedId) || filteredSpots[0];
 
   return <section className="nearby-section" id="nearby">
-    <div className="nearby-heading"><div><p className="section-kicker">Q2 · OUT IN THE NEIGHBORHOOD</p><h2>Find a good sip nearby.</h2><p>Search local places by drink type, distance, and reported opening status.</p></div><div className="nearby-actions"><label className="radius-select">SEARCH RADIUS<select value={radius} onChange={(event) => { const next = Number(event.target.value); setRadius(next); if (position) void searchNearby(position, next, openNow); }}>{RADIUS_OPTIONS[unit].map((option) => <option key={option.meters} value={option.meters}>{option.label}</option>)}</select></label><button className="location-button" onClick={useMyLocation} disabled={loading}>{loading ? 'Searching…' : position ? 'Refresh nearby' : 'Use my location'} <span>↗</span></button></div></div>
+    <div className="nearby-heading"><div><p className="section-kicker">Q2 · OUT IN THE NEIGHBORHOOD</p><h2>Find a good sip nearby.</h2><p>Search local places by drink type, distance, and reported opening status.</p></div><div className="nearby-actions"><label className="radius-select">SEARCH RADIUS<select value={radius} onChange={(event) => { const next = Number(event.target.value); setRadius(next); if (position) void searchNearby(position, next, openNow); }}>{RADIUS_OPTIONS[unit].map((option) => <option key={option.meters} value={option.meters}>{option.label}</option>)}</select></label><button className="location-button" onClick={() => useMyLocation()} disabled={loading}>{loading ? 'Searching…' : position ? 'Refresh nearby' : 'Use my location'} <span>↗</span></button></div></div>
     <form className="place-search" onSubmit={searchPlace} role="search">
       <label htmlFor="place-search-input">Or search a town, city or postcode</label>
       <div><input id="place-search-input" value={placeQuery} onChange={(event) => setPlaceQuery(event.target.value)} placeholder="e.g. Brixton, SW1A 1AA, Lagos" autoComplete="address-level2" enterKeyHint="search" /><button type="submit" disabled={loading || !placeQuery.trim()}>Search</button></div>
@@ -381,7 +408,7 @@ export default function NearbySpotsMapbox() {
     {searched && !loading && !error && !filteredSpots.length && <div className="nearby-message"><p>No matching places found in this radius.</p><div className="maps-fallback-links"><a href={fallback.google} target="_blank" rel="noreferrer">Try Google Maps ↗</a><a href={fallback.apple} target="_blank" rel="noreferrer">Try Apple Maps ↗</a></div></div>}
     <div className="nearby-layout">
       <div className="nearby-map-area">
-        {position && MAPBOX_TOKEN ? <><MapView token={MAPBOX_TOKEN} position={position} radius={radius} spots={filteredSpots} selectedId={selectedSpot?.id || null} onSelect={setSelectedId} onMapError={setMapError} />{mapError && <div className="map-failure" role="status"><p>{mapError}</p><div className="map-empty-fallbacks"><a href={fallback.google} target="_blank" rel="noreferrer">Google Maps ↗</a><a href={fallback.apple} target="_blank" rel="noreferrer">Apple Maps ↗</a></div></div>}</> : <div className="map-empty"><span className="map-crosshair">⌖</span><strong>{MAPBOX_TOKEN ? 'Your neighborhood, on the map.' : 'Choose a map to explore.'}</strong><p>{MAPBOX_TOKEN ? 'Share your location, or search a town or postcode above. SJT sends a location to Mapbox only when you search.' : 'Add a URL-restricted Mapbox public token for results in SJT, or search directly in another maps app.'}</p><button className="location-button" onClick={useMyLocation} disabled={loading}>{loading ? 'Searching…' : 'Find nearby spots'} <span>↗</span></button><div className="map-empty-fallbacks"><a href={fallback.google} target="_blank" rel="noreferrer">Google Maps ↗</a><a href={fallback.apple} target="_blank" rel="noreferrer">Apple Maps ↗</a></div></div>}
+        {position && MAPBOX_TOKEN ? <><MapView token={MAPBOX_TOKEN} position={position} radius={radius} spots={filteredSpots} selectedId={selectedSpot?.id || null} onSelect={setSelectedId} onMapError={setMapError} />{mapError && <div className="map-failure" role="status"><p>{mapError}</p><div className="map-empty-fallbacks"><a href={fallback.google} target="_blank" rel="noreferrer">Google Maps ↗</a><a href={fallback.apple} target="_blank" rel="noreferrer">Apple Maps ↗</a></div></div>}</> : <div className="map-empty"><span className="map-crosshair">⌖</span><strong>{MAPBOX_TOKEN ? 'Your neighborhood, on the map.' : 'Choose a map to explore.'}</strong><p>{MAPBOX_TOKEN ? 'Share your location, or search a town or postcode above. SJT sends a location to Mapbox only when you search.' : 'Add a URL-restricted Mapbox public token for results in SJT, or search directly in another maps app.'}</p><button className="location-button" onClick={() => useMyLocation()} disabled={loading}>{loading ? 'Searching…' : 'Find nearby spots'} <span>↗</span></button><div className="map-empty-fallbacks"><a href={fallback.google} target="_blank" rel="noreferrer">Google Maps ↗</a><a href={fallback.apple} target="_blank" rel="noreferrer">Apple Maps ↗</a></div></div>}
       </div>
       <div className="spot-results" aria-live="polite">
         {filteredSpots.length ? filteredSpots.slice(0, 12).map((spot) => <button key={spot.id} className={`spot-card ${selectedSpot?.id === spot.id ? 'selected' : ''}`} onClick={() => setSelectedId(spot.id)}>
