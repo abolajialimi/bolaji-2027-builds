@@ -1,3 +1,4 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -71,6 +72,35 @@ function sjtRecipes(siteUrl: string | undefined): Plugin {
   };
 }
 
+// Dev only: saves the shop card pictures made by saveProductStills() in src/DesignViewer.tsx
+// to public/shop/<product>.webp. Not part of `npm run preview` or the live site.
+function sjtProductStills(root: string): Plugin {
+  return {
+    name: 'sjt-product-stills',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use('/__dev/product-still', (req, res) => {
+        const send = (status: number) => { res.statusCode = status; res.end(); };
+        const host = req.headers.host || '';
+        if (req.method !== 'POST' || !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) || (req.headers.origin && req.headers.origin !== `http://${host}`)) return send(403);
+        let body = '';
+        req.setEncoding('utf8');
+        req.on('data', (chunk: string) => { body += chunk; if (body.length > 3_000_000) req.destroy(); });
+        req.on('end', () => {
+          try {
+            const { id, image } = JSON.parse(body) as { id: string; image: string };
+            const match = /^data:image\/webp;base64,([A-Za-z0-9+/=]+)$/.exec(image);
+            if (!products.some((product) => product.id === id && product.details?.preview) || !match) return send(400);
+            mkdirSync(`${root}public/shop`, { recursive: true });
+            writeFileSync(`${root}public/shop/${id}.webp`, Buffer.from(match[1], 'base64'));
+            send(204);
+          } catch { send(400); }
+        });
+      });
+    },
+  };
+}
+
 // The SJT server (server/api.ts), served by `npm run dev` and `npm run preview` with a local
 // database file. On Cloudflare Pages the same code runs from functions/api/[[path]].ts.
 function sjtApi(env: ApiEnv, dataFile: string): Plugin {
@@ -109,5 +139,5 @@ export default defineConfig(({ mode }) => {
   if (siteUrl && !/^https?:\/\/[^/]+$/.test(siteUrl)) {
     throw new Error(`SJT_SITE_URL should be just the site address, like https://sjt.example, got "${env.SJT_SITE_URL}".`);
   }
-  return { plugins: [react(), sjtRecipes(siteUrl), sjtApi(serverEnv, `${root}.data/sjt-dev.json`)] };
+  return { plugins: [react(), sjtRecipes(siteUrl), sjtApi(serverEnv, `${root}.data/sjt-dev.json`), sjtProductStills(root)] };
 });

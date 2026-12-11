@@ -201,6 +201,74 @@ function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshSt
   return { canvas, camera: [0, 0.4, 10.5], target: [0, 0.4, 0], polar: [0.38, 0.58], spin: 'sway' };
 }
 
+function addLights(scene: THREE.Scene) {
+  scene.add(new THREE.HemisphereLight('#fffaf0', '#b9b2a2', 1.6));
+  const key = new THREE.DirectionalLight('#ffffff', 2.2);
+  key.position.set(3, 4, 5);
+  scene.add(key);
+  const rim = new THREE.DirectionalLight('#ffe8d0', 0.9);
+  rim.position.set(-4, 2, -3);
+  scene.add(rim);
+}
+
+// A still picture of the model, the same as the 3D preview's opening view, for shop cards.
+// Made on the dev server by `saveProductStills` below; the files live in public/shop/.
+export async function renderStill(kind: PreviewKind, spec: DesignSpec, width: number, height: number): Promise<string> {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1);
+  renderer.setSize(width, height, false);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  addLights(scene);
+  const printed = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.05 });
+  const group = new THREE.Group();
+  const built = buildModel(kind, group, printed, (geometry) => geometry);
+  const texture = new THREE.CanvasTexture(built.canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  printed.map = texture;
+  scene.add(group);
+  // Patterns and stickers can load a moment later: draw, wait, draw again.
+  const draw = () => {
+    renderDesign(built.canvas, spec);
+    const ctx = built.canvas.getContext('2d');
+    if (built.overlay && ctx) built.overlay(ctx, built.canvas.width, built.canvas.height);
+    texture.needsUpdate = true;
+  };
+  draw();
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  draw();
+  if (built.spin === 'orbit') group.rotation.y = -0.35; // a little round, as when it starts turning
+  const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 60);
+  // Pulled back a little from the 3D view's camera so the whole product fits the wider card.
+  const [cx, cy, cz] = built.camera;
+  const [tx, ty, tz] = built.target;
+  camera.position.set(tx + (cx - tx) * 1.15, ty + (cy - ty) * 1.15, tz + (cz - tz) * 1.15);
+  camera.lookAt(tx, ty + 0.15, tz);
+  renderer.render(scene, camera);
+  const url = renderer.domElement.toDataURL('image/webp', 0.86);
+  renderer.dispose();
+  return url;
+}
+
+// Run in the browser console on the dev server (npm run dev) after changing a model:
+//   (await import('/src/DesignViewer.tsx')).saveProductStills()
+// It saves public/shop/<product>.webp for every product with a 3D preview.
+export async function saveProductStills() {
+  const { products } = await import('../content/shop-catalog');
+  const { defaultSpec } = await import('./studio/designSpec');
+  const saved: string[] = [];
+  for (const product of products) {
+    const kind = product.details?.preview;
+    if (!kind) continue;
+    const image = await renderStill(kind, defaultSpec(), 1120, 1000);
+    const response = await fetch('/__dev/product-still', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: product.id, image }) });
+    saved.push(`${product.id}: ${response.ok ? 'saved' : `failed (${response.status})`}`);
+  }
+  return saved;
+}
+
 // A 3D product you can turn by dragging. The chosen design is drawn onto a canvas shaped like
 // the print area and applied to the model. Loaded only on product pages that use it, so it
 // doesn't slow down the rest of SJT.
@@ -229,13 +297,7 @@ export default function DesignViewer({ kind, spec, description, blankColour, onU
     mount.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight('#fffaf0', '#b9b2a2', 1.6));
-    const key = new THREE.DirectionalLight('#ffffff', 2.2);
-    key.position.set(3, 4, 5);
-    scene.add(key);
-    const rim = new THREE.DirectionalLight('#ffe8d0', 0.9);
-    rim.position.set(-4, 2, -3);
-    scene.add(rim);
+    addLights(scene);
 
     const geometries: THREE.BufferGeometry[] = [];
     const printed = new THREE.MeshStandardMaterial({ roughness: 0.4, metalness: 0.05 });

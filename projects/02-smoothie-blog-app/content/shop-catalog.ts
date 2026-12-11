@@ -57,9 +57,9 @@ const catalog: Product[] = [
     name: 'The everyday tumbler',
     category: 'Drinkware',
     description: 'A printed tumbler with a lid and straw, wrapped in SJT artwork, for the daily blend.',
-    image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=1200&q=85',
-    imageAlt: 'Placeholder photo: a reusable drink bottle',
     stage: 'In development',
+    image: '/shop/cup.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The tumbler in the Ankara diamond pattern, as in the 3D preview',
     details: {
       plannedPrice: '$42–45',
       preview: 'tumbler',
@@ -87,6 +87,8 @@ const catalog: Product[] = [
     category: 'Drinkware',
     description: 'A double-wall steel cup with a slider lid that keeps smoothies cold for hours.',
     stage: 'In development',
+    image: '/shop/insulated-cup.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The insulated steel cup in the Ankara diamond pattern, as in the 3D preview',
     details: {
       launch: 'Q3 2027',
       preview: 'insulated-cup',
@@ -111,9 +113,9 @@ const catalog: Product[] = [
     name: 'The slow tea mug',
     category: 'Drinkware',
     description: 'A ceramic companion for steeped things and quiet starts.',
-    image: 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=1200&q=85',
-    imageAlt: 'Placeholder photo: ceramic cups arranged on a table',
     stage: 'In development',
+    image: '/shop/mug.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The mug in the Ankara diamond pattern, as in the 3D preview',
     details: {
       launch: 'Q3 2027',
       preview: 'mug',
@@ -209,9 +211,9 @@ const catalog: Product[] = [
     name: 'Table notes coasters',
     category: 'Kitchen',
     description: 'A set of four for fruit colour, abstract forms and a resting glass.',
-    image: 'https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=900&q=85',
-    imageAlt: 'Placeholder photo: colourful art and home objects',
     stage: 'In development',
+    image: '/shop/coasters.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The coaster set in the Ankara diamond pattern, as in the 3D preview',
     details: {
       launch: 'Q4 2027',
       preview: 'coasters',
@@ -235,9 +237,9 @@ const catalog: Product[] = [
     name: 'The SJT recipe book',
     category: 'Paper',
     description: 'Smoothie, juice and organic tea recipes from the journal, each with its story.',
-    image: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=900&q=85',
-    imageAlt: 'Placeholder photo: open books on a shelf',
     stage: 'In development',
+    image: '/shop/recipe-book.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The recipe book in the Ankara diamond pattern, as in the 3D preview',
     details: {
       launch: 'Q4 2027',
       preview: 'book',
@@ -261,9 +263,9 @@ const catalog: Product[] = [
     name: 'A little recipe deck',
     category: 'Paper',
     description: 'Kitchen-friendly cards with the story, ingredients, and method together.',
-    image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85',
-    imageAlt: 'Placeholder photo: a notebook and writing tools on a desk',
     stage: 'Concept',
+    image: '/shop/recipe-cards.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The recipe deck in the Ankara diamond pattern, as in the 3D preview',
     details: {
       launch: 'Q4 2027',
       preview: 'recipe-deck',
@@ -286,6 +288,8 @@ const catalog: Product[] = [
     category: 'Kitchen',
     description: 'A full apron for blending mornings, in any SJT design, with your name.',
     stage: 'Concept',
+    image: '/shop/apron.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The apron in the Ankara diamond pattern, as in the 3D preview',
     details: {
       launch: 'Q3 2027',
       preview: 'apron',
@@ -310,6 +314,8 @@ const catalog: Product[] = [
     category: 'Apparel',
     description: 'A soft everyday T-shirt with an SJT design on the chest.',
     stage: 'In development',
+    image: '/shop/tshirt.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The T-shirt in the Ankara diamond pattern, as in the 3D preview',
     details: {
       launch: 'Q3 2027',
       preview: 'tshirt',
@@ -335,9 +341,9 @@ const catalog: Product[] = [
     name: 'Kitchen canvas print',
     category: 'Art',
     description: 'A canvas for the kitchen wall in any SJT design, to match the cups and coasters.',
-    image: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=900&q=85',
-    imageAlt: 'Placeholder photo: framed colourful artwork on a wall',
     stage: 'In development',
+    image: '/shop/canvas.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The canvas print in the Ankara diamond pattern, as in the 3D preview',
     details: {
       launch: 'Q4 2027',
       preview: 'canvas',
