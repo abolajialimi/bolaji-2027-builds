@@ -5,12 +5,17 @@
 // Facts below come from docs/IDEA.md (vendor check, Dec 10, 2026): Printify 20oz tumbler,
 // wraparound print, 3 blank colours, hand-wash only, base $17.32–23.30, US shipping from $6.89.
 
-export type ShopCategory = 'Drinkware' | 'Pantry' | 'Paper' | 'Art';
+export type ShopCategory = 'Drinkware' | 'Kitchen' | 'Apparel' | 'Pantry' | 'Paper' | 'Art';
 
-export type ProductOption = { name: string; values: string[]; note?: string };
+// Products that get the 3D design preview on their page (src/DesignViewer.tsx).
+export type PreviewKind = 'tumbler' | 'insulated-cup' | 'mug' | 'coasters' | 'canvas' | 'book' | 'recipe-deck' | 'apron' | 'tshirt';
+
+// `text` makes the option a short text box (for a name) instead of buttons.
+export type ProductOption = { name: string; values: string[]; note?: string; text?: { maxLength: number; placeholder: string } };
 
 export type ProductDetails = {
   plannedPrice?: string;      // shown as "Planned price"; leave empty until decided
+  preview?: PreviewKind;      // shows the 3D preview with the Design and Name choices
   launch: string;             // e.g. "Q3 2027"
   summary: string;            // a few sentences for the product page
   options: ProductOption[];   // choices the customer will make (shown as a preview)
@@ -25,9 +30,9 @@ export type Product = {
   name: string;
   category: ShopCategory;
   description: string;        // one line for the catalog card
-  image: string;
-  imageAlt: string;
-  timing: string;             // label on the card, e.g. "Q3 · DEVELOPMENT"
+  image?: string;             // no photo yet: the card shows a sample of the designs instead
+  imageAlt?: string;
+  stage: 'In development' | 'Concept'; // shown on the card and page; in-development items list first
   details?: ProductDetails;   // products with details get their own page
 };
 
@@ -46,23 +51,24 @@ const PANTRY_TO_CONFIRM = [
 ];
 const PANTRY_FULFILMENT = 'Packed and shipped by a food partner who holds the stock, so nothing is stored by SJT. Partner and shipping cost to confirm.';
 
-export const products: Product[] = [
+const catalog: Product[] = [
   {
     id: 'cup',
     name: 'The everyday tumbler',
     category: 'Drinkware',
-    description: 'A print-on-demand cup with a wrap designed for the daily blend.',
+    description: 'A printed tumbler with a lid and straw, wrapped in SJT artwork, for the daily blend.',
     image: 'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=1200&q=85',
     imageAlt: 'Placeholder photo: a reusable drink bottle',
-    timing: 'Q3 · DEVELOPMENT',
+    stage: 'In development',
     details: {
       plannedPrice: '$42–45',
+      preview: 'tumbler',
       launch: 'Q3 2027',
       summary: 'A 20oz insulated tumbler for the morning smoothie or the iced tea that lasts all afternoon. The SJT artwork wraps all the way around the cup, and you’ll be able to add a name to make it yours.',
       options: [
         { name: 'Design', values: DESIGN_COLLECTIONS },
         { name: 'Blank colour', values: [], note: 'Three colours from the vendor. Listed once the samples arrive.' },
-        { name: 'Name or short text', values: ['Optional personalisation'] },
+        { name: 'Name or short text', values: [], note: 'Optional. Shown on the front of the cup.', text: { maxLength: 14, placeholder: 'e.g. Bolaji' } },
       ],
       specs: [
         { label: 'Size', value: '20oz' },
@@ -76,15 +82,41 @@ export const products: Product[] = [
     },
   },
   {
+    id: 'insulated-cup',
+    name: 'The insulated steel cup',
+    category: 'Drinkware',
+    description: 'A double-wall steel cup with a slider lid that keeps smoothies cold for hours.',
+    stage: 'In development',
+    details: {
+      launch: 'Q3 2027',
+      preview: 'insulated-cup',
+      summary: 'The heavy-duty cup: double-wall, vacuum-insulated stainless steel with a slider lid, so a smoothie stays cold and tea stays hot through the day. Your SJT design wraps the body, with room for a name.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS },
+        { name: 'Size', values: [], note: 'Sizes to confirm with the supplier (for example 20oz and 30oz).' },
+        { name: 'Name or short text', values: [], note: 'Optional. Shown on the front of the cup.', text: { maxLength: 14, placeholder: 'e.g. Bolaji' } },
+      ],
+      specs: [
+        { label: 'Body', value: 'Double-wall vacuum-insulated stainless steel (to confirm with sample)' },
+        { label: 'Lid', value: 'Slider lid; to confirm with sample' },
+        { label: 'Decoration', value: 'Printed wrap or laser engraving, to decide' },
+      ],
+      care: ['Care instructions to confirm with the supplier'],
+      fulfilment: 'Decorated to order by a partner from insulated steel blanks, then shipped straight to you. Nothing is stocked at home.',
+      toConfirm: ['Choose the blank supplier and decorating partner', 'Decide printed wrap or engraving', 'Order samples and photograph them', 'Set the price', 'Connect checkout and the partner'],
+    },
+  },
+  {
     id: 'mug',
     name: 'The slow tea mug',
     category: 'Drinkware',
     description: 'A ceramic companion for steeped things and quiet starts.',
     image: 'https://images.unsplash.com/photo-1514228742587-6b1558fcca3d?auto=format&fit=crop&w=1200&q=85',
     imageAlt: 'Placeholder photo: ceramic cups arranged on a table',
-    timing: 'Q3 · DEVELOPMENT',
+    stage: 'In development',
     details: {
       launch: 'Q3 2027',
+      preview: 'mug',
       summary: 'A ceramic mug for tea that’s steeped slowly, made for the quiet first cup of the day. It carries the same SJT designs as the tumbler, so they belong together on the table.',
       options: [
         { name: 'Design', values: DESIGN_COLLECTIONS },
@@ -107,7 +139,7 @@ export const products: Product[] = [
     description: 'Loose blends for the slow cups in the journal: ginger, mint, hibiscus, rooibos.',
     image: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1200&q=85',
     imageAlt: 'Placeholder photo: a cup of milky tea with biscuits',
-    timing: 'LATER · CONCEPT',
+    stage: 'Concept',
     details: {
       launch: 'after the cup store',
       summary: 'The teas from the journal, ready to steep. Each blend matches an SJT recipe, so the story and the method are one click away, and it sits naturally beside the slow tea mug.',
@@ -132,7 +164,7 @@ export const products: Product[] = [
     description: 'The dry add-ins behind the journal blends, measured for a week of mornings.',
     image: 'https://images.unsplash.com/photo-1505252585461-04db1eb84625?auto=format&fit=crop&w=1200&q=85',
     imageAlt: 'Placeholder photo: layered smoothies in jars topped with fruit',
-    timing: 'LATER · CONCEPT',
+    stage: 'Concept',
     details: {
       launch: 'after the cup store',
       summary: 'A set of the seeds and powders the SJT smoothies lean on, so you only need to add fresh fruit and greens. It comes with recipe cards for the blends it was made for.',
@@ -156,7 +188,7 @@ export const products: Product[] = [
     description: 'The everyday spoonful for smoothies, overnight oats and puddings.',
     image: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=1200&q=85',
     imageAlt: 'Placeholder photo: berry smoothies topped with strawberries and blueberries',
-    timing: 'LATER · CONCEPT',
+    stage: 'Concept',
     details: {
       launch: 'after the cup store',
       summary: 'Chia seeds for thickening smoothies and making overnight puddings. A small, everyday product that pairs with the smoothie set and the recipes.',
@@ -172,11 +204,161 @@ export const products: Product[] = [
       toConfirm: PANTRY_TO_CONFIRM,
     },
   },
-  { id: 'coasters', name: 'Table notes coasters', category: 'Art', description: 'A small surface for fruit color, abstract forms, and a resting glass.', image: 'https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=900&q=85', imageAlt: 'Colorful art and home objects', timing: 'Q4 · CONCEPT' },
-  { id: 'recipe-book', name: 'The SJT recipe book', category: 'Paper', description: 'A print-on-demand collection shaped from the journal recipes.', image: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=900&q=85', imageAlt: 'Open books on a shelf', timing: 'Q4 · CONCEPT' },
-  { id: 'recipe-cards', name: 'A little recipe deck', category: 'Paper', description: 'Kitchen-friendly cards with the story, ingredients, and method together.', image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85', imageAlt: 'Notebook and writing tools on a desk', timing: 'Q4 · CONCEPT' },
-  { id: 'canvas', name: 'Fruit study no. 01', category: 'Art', description: 'A bright print from the SJT fruit and abstract design family.', image: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=900&q=85', imageAlt: 'Framed colorful artwork on a wall', timing: 'Q4 · CONCEPT' },
+  {
+    id: 'coasters',
+    name: 'Table notes coasters',
+    category: 'Kitchen',
+    description: 'A set of four for fruit colour, abstract forms and a resting glass.',
+    image: 'https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?auto=format&fit=crop&w=900&q=85',
+    imageAlt: 'Placeholder photo: colourful art and home objects',
+    stage: 'In development',
+    details: {
+      launch: 'Q4 2027',
+      preview: 'coasters',
+      summary: 'A set of four coasters carrying the same designs as the cups, so the whole table matches. A natural add-on to the tumbler or mug, and part of the planned gift bundles.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS },
+        { name: 'Shape', values: [], note: 'Round or square, to confirm with the print partner.' },
+      ],
+      specs: [
+        { label: 'Set', value: 'Four coasters (planned)' },
+        { label: 'Material', value: 'To confirm with sample (cork-backed or ceramic)' },
+        { label: 'Print', value: 'Full design across the top' },
+      ],
+      care: ['Care instructions to confirm with the vendor'],
+      fulfilment: 'Printed to order by our print partner and shipped straight to you. Shipping cost to confirm.',
+      toConfirm: ['Order a sample and photograph it', 'Confirm size, material and print method with the print partner', 'Set the price', 'Connect checkout and the print partner'],
+    },
+  },
+  {
+    id: 'recipe-book',
+    name: 'The SJT recipe book',
+    category: 'Paper',
+    description: 'Smoothie, juice and organic tea recipes from the journal, each with its story.',
+    image: 'https://images.unsplash.com/photo-1544947950-fa07a98d237f?auto=format&fit=crop&w=900&q=85',
+    imageAlt: 'Placeholder photo: open books on a shelf',
+    stage: 'In development',
+    details: {
+      launch: 'Q4 2027',
+      preview: 'book',
+      summary: 'The journal in print: smoothie, juice and organic tea recipes, each with its story, the why behind the ingredients and how often to enjoy it. The cover carries the same SJT designs as the cups.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS, note: 'Cover design. The final cover is chosen once; this shows the options.' },
+        { name: 'Format', values: ['Paperback', 'Hardcover'] },
+      ],
+      specs: [
+        { label: 'Recipes', value: 'To confirm (the journal recipes, organised by drink type)' },
+        { label: 'Pages and size', value: 'To confirm' },
+        { label: 'Printing', value: 'Printed on demand by Amazon KDP' },
+      ],
+      care: ['Keep away from the blender splash zone'],
+      fulfilment: 'Printed and shipped by Amazon when ordered (Amazon KDP), and sold on Amazon. Nothing is stocked by SJT.',
+      toConfirm: ['Compile the blog recipes into the manuscript', 'Design the cover and interior', 'Order a proof copy and photograph it', 'Set the list price', 'Publish on Amazon KDP and link it here'],
+    },
+  },
+  {
+    id: 'recipe-cards',
+    name: 'A little recipe deck',
+    category: 'Paper',
+    description: 'Kitchen-friendly cards with the story, ingredients, and method together.',
+    image: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?auto=format&fit=crop&w=900&q=85',
+    imageAlt: 'Placeholder photo: a notebook and writing tools on a desk',
+    stage: 'Concept',
+    details: {
+      launch: 'Q4 2027',
+      preview: 'recipe-deck',
+      summary: 'The SJT recipes as a deck of cards for the kitchen counter: story, ingredients and method on each card, with your chosen design on the back.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS, note: 'The design goes on the back of every card.' },
+      ],
+      specs: [
+        { label: 'Cards', value: 'To confirm (planned: the 20 journal recipes)' },
+        { label: 'Size and paper', value: 'To confirm with the print partner' },
+      ],
+      care: ['Wipe clean if the card finish allows; to confirm'],
+      fulfilment: 'Printed to order by a card-printing partner and shipped straight to you. Partner to choose.',
+      toConfirm: ['Choose a card-printing partner', 'Lay out the cards from the recipe files', 'Order a sample deck and photograph it', 'Set the price'],
+    },
+  },
+  {
+    id: 'apron',
+    name: 'The prep apron',
+    category: 'Kitchen',
+    description: 'A full apron for blending mornings, in any SJT design, with your name.',
+    stage: 'Concept',
+    details: {
+      launch: 'Q3 2027',
+      preview: 'apron',
+      summary: 'A full bib apron for the kitchen, printed edge to edge with your chosen design. Add a name across the chest to make it a gift.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS },
+        { name: 'Name or short text', values: [], note: 'Optional. Shown across the chest.', text: { maxLength: 14, placeholder: 'e.g. Bolaji' } },
+      ],
+      specs: [
+        { label: 'Print', value: 'All-over print on the front' },
+        { label: 'Fabric and size', value: 'To confirm with sample' },
+        { label: 'Straps', value: 'Neck strap and waist ties; adjustable to confirm' },
+      ],
+      care: ['Care instructions to confirm with the vendor'],
+      fulfilment: 'Printed to order by our print partner and shipped straight to you. Shipping cost to confirm.',
+      toConfirm: ['Order a sample and photograph it', 'Confirm size, material and print method with the print partner', 'Set the price', 'Connect checkout and the print partner'],
+    },
+  },
+  {
+    id: 'tshirt',
+    name: 'The SJT tee',
+    category: 'Apparel',
+    description: 'A soft everyday T-shirt with an SJT design on the chest.',
+    stage: 'In development',
+    details: {
+      launch: 'Q3 2027',
+      preview: 'tshirt',
+      summary: 'An everyday T-shirt with your chosen SJT design printed on the front, from the Ankara pattern to the Psalms. Add a name under the design if you like.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS },
+        { name: 'Shirt colour', values: ['White', 'Cream', 'Sage', 'Black'], note: 'Sample colours for the preview; final colours depend on the blank shirt chosen.' },
+        { name: 'Name or short text', values: [], note: 'Optional. Printed under the design.', text: { maxLength: 14, placeholder: 'e.g. Bolaji' } },
+        { name: 'Size', values: [], note: 'Sizes and size chart listed once the blank shirt is chosen.' },
+      ],
+      specs: [
+        { label: 'Print', value: 'Front print on the chest (method to confirm)' },
+        { label: 'Fabric', value: 'To confirm with sample' },
+        { label: 'Fit', value: 'To confirm with sample' },
+      ],
+      care: ['Care instructions to confirm with the vendor'],
+      fulfilment: 'Printed to order by our print partner and shipped straight to you. Shipping cost to confirm.',
+      toConfirm: ['Choose the blank shirt and colours', 'Order samples in two sizes and photograph them', 'Add a size chart', 'Set the price', 'Connect checkout and the print partner'],
+    },
+  },
+  {
+    id: 'canvas',
+    name: 'Kitchen canvas print',
+    category: 'Art',
+    description: 'A canvas for the kitchen wall in any SJT design, to match the cups and coasters.',
+    image: 'https://images.unsplash.com/photo-1579783902614-a3fb3927b6a5?auto=format&fit=crop&w=900&q=85',
+    imageAlt: 'Placeholder photo: framed colourful artwork on a wall',
+    stage: 'In development',
+    details: {
+      launch: 'Q4 2027',
+      preview: 'canvas',
+      summary: 'A canvas print for the kitchen wall, in the same designs as the cups, coasters and apron, so the room and the table match.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS },
+        { name: 'Size', values: [], note: 'Sizes listed once the print partner is chosen.' },
+      ],
+      specs: [
+        { label: 'Print', value: 'Canvas, design wrapped around the edges (to confirm)' },
+        { label: 'Frame', value: 'Ready to hang; frame options to confirm' },
+      ],
+      care: ['Dust with a dry cloth; keep out of direct steam'],
+      fulfilment: 'Printed to order by our print partner and shipped straight to you. Shipping cost to confirm.',
+      toConfirm: ['Order a sample and photograph it', 'Confirm size, material and print method with the print partner', 'Set the price', 'Connect checkout and the print partner'],
+    },
+  },
 ];
+
+// In-development products list first; otherwise the order above is kept.
+export const products = [...catalog].sort((a, b) => Number(b.stage === 'In development') - Number(a.stage === 'In development'));
 
 export function productPath(id: string) {
   return `/shop/${id}`;

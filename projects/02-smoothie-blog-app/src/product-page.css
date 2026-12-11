@@ -45,3 +45,14 @@
   .product-details { grid-template-columns: 1fr; margin-top: 40px; }
   .product-details dl div { grid-template-columns: 110px 1fr; }
 }
+
+/* 3D design preview (DesignViewer.tsx) and design swatches for products without photos. */
+.design-viewer { position: relative; width: 100%; aspect-ratio: 1 / 1.05; background: radial-gradient(circle at 50% 40%, #fbf8f0, #ebe6d8); cursor: grab; touch-action: pan-y; }
+.design-viewer:active { cursor: grabbing; }
+.design-viewer canvas { display: block; width: 100%; height: 100%; }
+.design-viewer-loading { display: grid; place-items: center; color: #8b9486; font: 12px 'DM Mono', monospace; }
+.design-viewer-hint { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); padding: 6px 12px; border-radius: 999px; background: #fffdf8dd; color: #687368; font: 11px 'DM Mono', monospace; pointer-events: none; }
+.design-swatch { display: block; width: 100%; height: 100%; object-fit: cover; }
+.product-image .design-swatch { aspect-ratio: 1 / 1.05; }
+.product-option-text { width: 100%; max-width: 320px; border: 1px solid #d7ddce; border-radius: 999px; background: #fffdf8; padding: 10px 16px; font: 15px 'DM Sans', sans-serif; color: #354239; }
+.product-option-text:focus { outline: 2px solid #9aab87; outline-offset: 1px; }

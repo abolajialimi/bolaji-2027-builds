@@ -45,7 +45,9 @@ Goal: products people can hold.
 - [x] Preview product pages for the tumbler and mug at `/shop/cup` and `/shop/mug` (planned price, design choices, specs, care, a "before it goes on sale" list). Edit them in `content/shop-catalog.ts`; preview only, nothing can be bought
 - [x] Pantry line in the Shop preview: infused tea blends, the smoothie set and chia seeds at `/shop/infused-tea`, `/shop/smoothie-set`, `/shop/chia`. Still to decide: the food partner (holds stock and ships), food labelling and safety rules, set contents, prices
 - [ ] Cup store: Printful/Printify account, order samples (~$75–90), photograph them
-- [ ] 3D customizer MVP: wrap design + name/text + blank color, exports vendor print file
+- [x] 3D design preview on product pages (three.js, `src/DesignViewer.tsx`): pick a design and see it on the tumbler, insulated steel cup, mug, coasters, canvas print, recipe book, recipe deck, apron and T-shirt; drag to turn; name on cups, apron and tee; shirt colour. Designs are code-drawn samples until real artwork is added to `DESIGN_IMAGES` in `src/designWraps.ts`
+- [x] Shop stages: in development (tumbler, insulated steel cup, mug, coasters, kitchen canvas, T-shirt, recipe book); concept (apron, recipe deck, pantry line)
+- [ ] 3D customizer, remaining: real artwork files, exact vendor templates (seam and safe area), confirmed blank colours, export of the print file for the vendor
 - [ ] Stripe checkout (guest + customer login) + vendor API order flow (serverless backend)
 - [ ] Admin dashboard: products, orders, posts, spots, customers, sales reports
 - [ ] Launch collections: Ankara/fruit, faith, abstract, infused tea
