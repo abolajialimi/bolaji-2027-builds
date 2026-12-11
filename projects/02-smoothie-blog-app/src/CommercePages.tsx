@@ -8,7 +8,7 @@ import { productSetting, useProductSettings } from './shop/settings';
 type ShopCategory = 'Everything' | ProductCategory;
 
 
-const categories: ShopCategory[] = ['Everything', 'Gifts', 'Drinkware', 'Kitchen', 'Apparel', 'Pantry', 'Paper', 'Art'];
+const categories: ShopCategory[] = ['Everything', 'Gifts', 'Drinkware', 'Kitchen', 'Apparel', 'Accessories', 'Pantry', 'Paper', 'Art'];
 const pageSize = 12;
 
 export function ShopLocked() {

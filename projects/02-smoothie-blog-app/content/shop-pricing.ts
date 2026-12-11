@@ -17,6 +17,7 @@ export const TEST_PRICES: Record<string, number> = {
   'insulated-cup': 3800,
   'plastic-cup': 2600,
   'cutting-board': 3600,
+  'phone-case': 2800,
   mug: 2200,
   coasters: 2800,
   'recipe-book': 2400,

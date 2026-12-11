@@ -5,10 +5,10 @@
 // Facts below come from docs/IDEA.md (vendor check, Dec 10, 2026): Printify 20oz tumbler,
 // wraparound print, 3 blank colours, hand-wash only, base $17.32–23.30, US shipping from $6.89.
 
-export type ShopCategory = 'Gifts' | 'Drinkware' | 'Kitchen' | 'Apparel' | 'Pantry' | 'Paper' | 'Art';
+export type ShopCategory = 'Gifts' | 'Drinkware' | 'Kitchen' | 'Apparel' | 'Accessories' | 'Pantry' | 'Paper' | 'Art';
 
 // Products that get the 3D design preview on their page (src/DesignViewer.tsx).
-export type PreviewKind = 'tumbler' | 'insulated-cup' | 'plastic-cup' | 'mug' | 'coasters' | 'canvas' | 'book' | 'recipe-deck' | 'apron' | 'tshirt' | 'cutting-board';
+export type PreviewKind = 'tumbler' | 'insulated-cup' | 'plastic-cup' | 'mug' | 'coasters' | 'canvas' | 'book' | 'recipe-deck' | 'apron' | 'tshirt' | 'cutting-board' | 'phone-case';
 
 // `text` makes the option a short text box (for a name) instead of buttons.
 export type ProductOption = { name: string; values: string[]; note?: string; text?: { maxLength: number; placeholder: string } };
@@ -288,7 +288,7 @@ const catalog: Product[] = [
     name: 'The prep cutting board',
     category: 'Kitchen',
     description: 'A printed cutting board for chopping fruit, then serving it at the table.',
-    stage: 'Concept',
+    stage: 'In development',
     image: '/shop/cutting-board.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
     imageAlt: 'The cutting board in the Ankara diamond pattern, as in the 3D preview',
     details: {
@@ -412,6 +412,34 @@ const catalog: Product[] = [
       care: ['Care instructions to confirm with the vendor'],
       fulfilment: 'Printed to order by our print partner and shipped straight to you. Shipping cost to confirm.',
       toConfirm: ['Choose the blank shirt and colours', 'Order samples in two sizes and photograph them', 'Add a size chart', 'Set the price', 'Connect checkout and the print partner'],
+    },
+  },
+  {
+    id: 'phone-case',
+    name: 'The SJT phone case',
+    category: 'Accessories',
+    description: 'A printed phone case that carries your SJT design everywhere, with room for a name.',
+    stage: 'In development',
+    image: '/shop/phone-case.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The phone case in the Ankara diamond pattern, as in the 3D preview',
+    details: {
+      launch: 'Q4 2027',
+      preview: 'phone-case',
+      summary: 'The design you’d put on a cup, on the thing you carry all day. The full back of the case is printed edge to edge, with room for a name or a short line, and it’s one of the easiest pieces to personalise as a gift.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS },
+        { name: 'Phone model', values: [], note: 'Models listed once the print partner is chosen (for example recent iPhone, Samsung Galaxy and Google Pixel).' },
+        { name: 'Case type', values: [], note: 'Slim or tough, to confirm with the print partner.' },
+        { name: 'Name or short text', values: [], note: 'Optional. Shown near the bottom of the back.', text: { maxLength: 16, placeholder: 'e.g. Bolaji' } },
+      ],
+      specs: [
+        { label: 'Material', value: 'To confirm with sample (polycarbonate shell, often with a flexible inner lining)' },
+        { label: 'Print', value: 'Full back, wrapping round the edges on some models; to confirm' },
+        { label: 'Compatibility', value: 'To confirm: wireless charging and MagSafe depend on the case type' },
+      ],
+      care: ['Wipe clean with a damp cloth; care to confirm with the print partner'],
+      fulfilment: 'Printed to order by our print partner and shipped straight to you. Shipping cost to confirm.',
+      toConfirm: ['Choose the print partner and list the phone models', 'Order samples (slim and tough) and photograph them', 'Check wireless and MagSafe charging', 'Set the price', 'Connect checkout and the print partner'],
     },
   },
   {

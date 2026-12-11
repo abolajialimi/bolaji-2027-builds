@@ -6,7 +6,7 @@ import type { PreviewKind } from '../content/shop-catalog';
 
 type Props = { kind: PreviewKind; spec: DesignSpec; description: string; blankColour?: string; onUnavailable: () => void };
 
-const LABELS: Record<PreviewKind, string> = { tumbler: 'tumbler', 'insulated-cup': 'insulated steel cup', 'plastic-cup': 'insulated plastic cup', 'cutting-board': 'cutting board', canvas: 'canvas print', book: 'recipe book', mug: 'mug', coasters: 'coaster set', 'recipe-deck': 'recipe deck', apron: 'apron', tshirt: 'T-shirt' };
+const LABELS: Record<PreviewKind, string> = { tumbler: 'tumbler', 'insulated-cup': 'insulated steel cup', 'plastic-cup': 'insulated plastic cup', 'cutting-board': 'cutting board', 'phone-case': 'phone case', canvas: 'canvas print', book: 'recipe book', mug: 'mug', coasters: 'coaster set', 'recipe-deck': 'recipe deck', apron: 'apron', tshirt: 'T-shirt' };
 
 // Preview colours for blank choices such as "Shirt colour".
 export const BLANK_COLOURS: Record<string, string> = { White: '#f7f6f2', Cream: '#efe4cc', Sage: '#9fae93', Black: '#23262a' };
@@ -166,6 +166,47 @@ function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshSt
     single.position.set(-0.9, -0.15, 0.35);
     single.rotation.set(0, 0.22, 0.1);
     return { canvas, camera: [0, 0.4, 8.6], target: [0, 0, 0], polar: [0.35, 0.6], spin: 'sway' };
+  }
+
+  if (kind === 'phone-case') {
+    // A phone case seen from the back: rounded shell printed edge to edge, a dark screen on the
+    // other side and a raised camera block in the top left.
+    printed.roughness = 0.3;
+    const w = 1.6;
+    const h = 3.2;
+    const r = 0.26;
+    const shape = new THREE.Shape();
+    shape.moveTo(-w / 2 + r, -h / 2);
+    shape.lineTo(w / 2 - r, -h / 2);
+    shape.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+    shape.lineTo(w / 2, h / 2 - r);
+    shape.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+    shape.lineTo(-w / 2 + r, h / 2);
+    shape.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+    shape.lineTo(-w / 2, -h / 2 + r);
+    shape.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+    const geometry = new THREE.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 4, curveSegments: 16 });
+    // Map the print across the back by position, so the design isn't stretched by the curves.
+    const position = geometry.attributes.position;
+    const uv = geometry.attributes.uv;
+    for (let index = 0; index < position.count; index += 1) {
+      uv.setXY(index, (position.getX(index) + w / 2) / w, (position.getY(index) + h / 2) / h);
+    }
+    uv.needsUpdate = true;
+    const edge = matte('#2d332f', 0.55);
+    // The back is the extrusion's far face (z = depth); the camera looks at it from +z.
+    mesh(geometry, [printed, edge]);
+    const screen = mesh(new THREE.PlaneGeometry(w - 0.12, h - 0.12), matte('#15191b', 0.3));
+    screen.position.z = -0.045;
+    screen.rotation.y = Math.PI;
+    const block = mesh(new THREE.BoxGeometry(0.62, 0.62, 0.08), matte('#2d332f', 0.4));
+    block.position.set(-w / 2 + 0.44, h / 2 - 0.44, 0.24);
+    [[-0.13, 0.13], [-0.13, -0.13], [0.13, 0.13]].forEach(([x, y]) => {
+      const lens = mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 32), matte('#0d1012', 0.15, 0.4));
+      lens.rotation.x = Math.PI / 2;
+      lens.position.set(-w / 2 + 0.44 + x, h / 2 - 0.44 + y, 0.29);
+    });
+    return { canvas, camera: [0, 0.3, 8.2], target: [0, 0, 0], polar: [0.38, 0.6], spin: 'sway' };
   }
 
   if (kind === 'tshirt') {
