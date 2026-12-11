@@ -42,6 +42,7 @@ Goal: first revenue.
 ## Phase 3 — App + store launch (Q3 2027, Jul–Sep)
 Goal: products people can hold.
 - [ ] App: recipe library by goal, weekly prep plans, shopping lists
+- [x] Preview product pages for the tumbler and mug at `/shop/cup` and `/shop/mug` (planned price, design choices, specs, care, a "before it goes on sale" list). Edit them in `content/shop-catalog.ts`; preview only, nothing can be bought
 - [ ] Cup store: Printful/Printify account, order samples (~$75–90), photograph them
 - [ ] 3D customizer MVP: wrap design + name/text + blank color, exports vendor print file
 - [ ] Stripe checkout (guest + customer login) + vendor API order flow (serverless backend)

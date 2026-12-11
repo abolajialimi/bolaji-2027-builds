@@ -41,6 +41,7 @@ bolaji-2027-builds/
     │   │   ├── recipe-schema.ts
     │   │   ├── recipe-content.ts
     │   │   ├── recipe-pages.ts
+    │   │   ├── shop-catalog.ts       (shop products, prices, options)
     │   │   └── recipes/              (one Markdown file per post: 01-sunrise.md …)
     │   ├── src/
     │   │   ├── App.tsx
@@ -51,6 +52,7 @@ bolaji-2027-builds/
     │   │   ├── AdvertisePage.tsx
     │   │   ├── PrivacyPage.tsx
     │   │   ├── CommercePages.tsx
+    │   │   ├── ProductPage.tsx        # preview product pages at /shop/<product>
     │   │   ├── NearbySpotsMapbox.tsx
     │   │   ├── siteConfig.ts
     │   │   ├── icons.tsx

@@ -3,6 +3,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { loadRecipes } from './content/recipe-content';
 import { recipePageHtml, sitemapXml } from './content/recipe-pages';
+import { products } from './content/shop-catalog';
 
 const RECIPES_DIR = fileURLToPath(new URL('./content/recipes', import.meta.url));
 const MODULE_ID = 'virtual:sjt-recipes';
@@ -35,6 +36,10 @@ function sjtRecipes(siteUrl: string | undefined): Plugin {
       const template = String(index.source);
       for (const route of ['blog', 'nearby', 'shop', 'advertise', 'privacy']) {
         this.emitFile({ type: 'asset', fileName: `${route}/index.html`, source: template });
+      }
+      // Product pages stay locked until the shop preview is on; the files just make the addresses work.
+      for (const product of products.filter((item) => item.details)) {
+        this.emitFile({ type: 'asset', fileName: `shop/${product.id}/index.html`, source: template });
       }
       const recipes = loadRecipes(RECIPES_DIR, false);
       for (const recipe of recipes) {

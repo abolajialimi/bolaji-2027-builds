@@ -6,6 +6,8 @@ import { RecipeNotFound, RecipePage } from './RecipePage';
 import { AdvertisePage } from './AdvertisePage';
 import { NewsletterSignup } from './NewsletterSignup';
 import { PrivacyPage } from './PrivacyPage';
+import { ProductPage } from './ProductPage';
+import { products } from '../content/shop-catalog';
 import { icons } from './icons';
 import { socialProfiles } from './siteConfig';
 
@@ -32,7 +34,9 @@ function App() {
   const recipe = recipeId ? recipes.find((item) => item.id === recipeId) : undefined;
   const isRecipePage = Boolean(recipeId);
   const isNearbyPage = pathname === '/nearby';
-  const isShopPage = pathname === '/shop';
+  const productId = pathname.match(/^\/shop\/([^/]+)$/)?.[1];
+  const product = productId ? products.find((item) => item.id === productId && item.details) : undefined;
+  const isShopPage = pathname === '/shop' || Boolean(productId);
   const isAdvertisePage = pathname === '/advertise';
   const isPrivacyPage = pathname === '/privacy';
   const isBlogPage = !isNearbyPage && !isShopPage && !isRecipePage && !isAdvertisePage && !isPrivacyPage;
@@ -88,7 +92,7 @@ function App() {
   function followLink(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const href = event.currentTarget.getAttribute('href');
-    if (!href || !href.startsWith('/blog')) return;
+    if (!href || !/^\/(blog|shop)(\/|$)/.test(href)) return;
     event.preventDefault();
     history.replaceState({ ...history.state, scrollY: window.scrollY }, '');
     history.pushState({ scrollY: 0 }, '', href);
@@ -204,7 +208,7 @@ function App() {
     {isPrivacyPage && <PrivacyPage />}
     {isRecipePage && (recipe ? <RecipePage key={recipe.id} recipe={recipe} isSaved={saved.includes(recipe.id)} onToggleSave={() => toggleSaved(recipe.id)} onAddToList={addToList} onNavigate={followLink} /> : <RecipeNotFound onNavigate={followLink} />)}
     {isNearbyPage && <div className="standalone-page"><Suspense fallback={<section className="nearby-loading">Loading nearby discovery…</section>}><NearbySpots /></Suspense></div>}
-    {isShopPage && (commercePreview ? <ShopPreview onDownloadGuideSample={downloadGuidePreview} guideMessage={guideMessage} checkoutUrl={guidePaymentUrl} /> : <ShopLocked />)}
+    {isShopPage && (!commercePreview ? <ShopLocked /> : productId ? (product?.details ? <ProductPage key={product.id} product={{ ...product, details: product.details }} onNavigate={followLink} /> : <section className="recipe-missing"><p className="section-kicker">SJT SHOP</p><h1>We couldn’t find that product.</h1><p>It may not have a page yet.</p><a href="/shop" onClick={followLink}>← Back to the shop</a></section>) : <ShopPreview onDownloadGuideSample={downloadGuidePreview} guideMessage={guideMessage} checkoutUrl={guidePaymentUrl} onNavigate={followLink} />)}
     <footer className="site-footer" id="about"><a className="wordmark" href="/blog" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a><span>Smoothies, juices & tea, made with care.</span><nav className="footer-links" aria-label="Follow and work with SJT"><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a>{socialProfiles.map((profile) => <a key={profile.network} className="footer-social" href={profile.url} target="_blank" rel="noopener noreferrer" aria-label={`SJT on ${profile.name} (opens in a new tab)`}>{icons[profile.network]}</a>)}</nav><span>© 2027 · SJT</span></footer>
 
     {(isBlogPage || isRecipePage) && shoppingOpen && <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShoppingOpen(false); }}><aside className="shopping-drawer" role="dialog" aria-modal="true" aria-labelledby="shopping-heading"><button className="modal-close" onClick={() => setShoppingOpen(false)} aria-label="Close shopping list">×</button><p className="section-kicker">A LITTLE LIST</p><h2 id="shopping-heading">Market things.</h2><p className="drawer-copy">Ingredients gathered from your recipe notes.</p><ul>{shoppingItems.map((item) => <li key={item}><label><input type="checkbox" /><span>{item}</span></label></li>)}</ul><button className="clear-list" onClick={() => setShoppingItems([])}>Clear list</button></aside></div>}
