@@ -54,7 +54,7 @@ bolaji-2027-builds/
     │   │   ├── CommercePages.tsx
     │   │   ├── ProductPage.tsx        # preview product pages at /shop/<product>
     │   │   ├── DesignViewer.tsx       # 3D product preview (three.js, loaded only on product pages)
-    │   │   ├── designWraps.ts         # sample designs; real artwork goes in DESIGN_IMAGES
+    │   │   ├── studio/                # design studio: patterns, stickers, renderer, studio panel
     │   │   ├── DesignSwatch.tsx       # design sample shown where a product has no photo yet
     │   │   ├── NearbySpotsMapbox.tsx
     │   │   ├── siteConfig.ts

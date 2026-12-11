@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { drawDesign, type NamePlacement } from './designWraps';
+import { PRINT_AREAS, renderDesign, type DesignSpec } from './studio/designSpec';
 import type { PreviewKind } from '../content/shop-catalog';
 
-type Props = { kind: PreviewKind; design: string; name: string; blankColour?: string; onUnavailable: () => void };
+type Props = { kind: PreviewKind; spec: DesignSpec; description: string; blankColour?: string; onUnavailable: () => void };
 
 const LABELS: Record<PreviewKind, string> = { tumbler: 'tumbler', 'insulated-cup': 'insulated steel cup', canvas: 'canvas print', book: 'recipe book', mug: 'mug', coasters: 'coaster set', 'recipe-deck': 'recipe deck', apron: 'apron', tshirt: 'T-shirt' };
 
@@ -13,7 +13,6 @@ export const BLANK_COLOURS: Record<string, string> = { White: '#f7f6f2', Cream: 
 
 type Built = {
   canvas: HTMLCanvasElement;
-  namePlacement?: NamePlacement;
   camera: [number, number, number];
   target: [number, number, number];
   polar: [number, number];
@@ -43,7 +42,10 @@ function bookTitle(ctx: CanvasRenderingContext2D, w: number, h: number) {
 // Builds a product model into `group`, using `printed` for the print area. Proportions are
 // approximate until the print partner's templates and samples arrive.
 function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshStandardMaterial, track: (g: THREE.BufferGeometry) => THREE.BufferGeometry): Built {
+  // The print area, sized for this product (see PRINT_AREAS).
   const canvas = document.createElement('canvas');
+  canvas.width = PRINT_AREAS[kind].w;
+  canvas.height = PRINT_AREAS[kind].h;
   const mesh = (geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], y = 0) => {
     const item = new THREE.Mesh(track(geometry), material);
     item.position.y = y;
@@ -55,8 +57,6 @@ function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshSt
   if (kind === 'tumbler' || kind === 'insulated-cup') {
     const steel = matte('#c9ccc8', 0.3, 0.85);
     const height = 2.9;
-    canvas.width = 2048;
-    canvas.height = Math.round(2048 * height / (Math.PI * 2 * 0.8));
     if (kind === 'tumbler') {
       // Printed 20oz tumbler: the print covers the body; dark press-on lid and a straw.
       printed.roughness = 0.42;
@@ -75,15 +75,13 @@ function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshSt
       const slider = mesh(new THREE.BoxGeometry(0.62, 0.07, 0.26), matte('#2d332f', 0.5), 1.88);
       slider.position.z = 0.45;
     }
-    return { canvas, namePlacement: { x: 0.5, y: 0.5, size: 0.14 }, camera: [0, 0.6, 9], target: [0, 0.25, 0], polar: [0.3, 0.62], spin: 'orbit' };
+    return { canvas, camera: [0, 0.6, 9], target: [0, 0.25, 0], polar: [0.3, 0.62], spin: 'orbit' };
   }
 
   if (kind === 'canvas' || kind === 'book') {
     // Canvas print: a deep frame with the design on the front and wrapped edges.
     // Recipe book: a hardback with the design on the cover, a cream page block and a title label.
     const isBook = kind === 'book';
-    canvas.width = isBook ? 1000 : 1200;
-    canvas.height = isBook ? 1400 : 1500;
     const [w, h, d] = isBook ? [2.6, 3.6, 0.55] : [3.2, 4, 0.22];
     const edge = isBook ? matte('#f4ecda', 0.9) : printed;
     const back = matte(isBook ? '#3a4a3c' : '#d8cdb5', 0.8);
@@ -98,8 +96,6 @@ function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshSt
     const glaze = matte('#fbfaf6', 0.25);
     const height = 2.1;
     const radius = 1;
-    canvas.width = 2048;
-    canvas.height = Math.round(2048 * height / (Math.PI * 2 * radius));
     mesh(new THREE.CylinderGeometry(radius, radius, height, 128, 1, true, Math.PI), printed);
     mesh(new THREE.CylinderGeometry(radius * 0.93, radius * 0.93, height, 96, 1, true), new THREE.MeshStandardMaterial({ color: '#fbfaf6', roughness: 0.25, side: THREE.BackSide }));
     mesh(new THREE.CircleGeometry(radius * 0.93, 96), glaze, -height / 2 + 0.12).rotation.x = -Math.PI / 2;
@@ -108,14 +104,12 @@ function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshSt
     const handle = mesh(new THREE.TorusGeometry(0.52, 0.11, 20, 64, Math.PI), glaze);
     handle.rotation.z = -Math.PI / 2;
     handle.position.x = radius - 0.02;
-    return { canvas, namePlacement: { x: 0.5, y: 0.5, size: 0.14 }, camera: [0, 0.8, 7.2], target: [0, 0, 0], polar: [0.3, 0.62], spin: 'orbit' };
+    return { canvas, camera: [0, 0.8, 7.2], target: [0, 0, 0], polar: [0.3, 0.62], spin: 'orbit' };
   }
 
   if (kind === 'coasters') {
     // A set of four round coasters on the table, each turned so the pattern varies.
     printed.roughness = 0.35;
-    canvas.width = 1024;
-    canvas.height = 1024;
     const cork = matte('#b98d5f', 0.95);
     [[-1.05, -1.05], [1.05, -1.05], [-1.05, 1.05], [1.05, 1.05]].forEach(([x, z], index) => {
       const coaster = mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.09, 96), [cork, printed, cork]);
@@ -128,8 +122,6 @@ function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshSt
 
   if (kind === 'recipe-deck') {
     // A deck of cards standing up, the patterned back facing out, with one recipe card in front.
-    canvas.width = 1000;
-    canvas.height = 1400;
     const paper = matte('#f6f1e4', 0.85);
     const deck = mesh(new THREE.BoxGeometry(2.5, 3.5, 0.55), [paper, paper, paper, paper, printed, paper]);
     deck.position.set(0.5, 0, -0.35);
@@ -175,18 +167,14 @@ function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshSt
     collar.scale.y = 0.62;
     printed.roughness = 0.9;
     printed.transparent = true;
-    canvas.width = 1000;
-    canvas.height = 1150;
     const print = mesh(new THREE.PlaneGeometry(1.5, 1.725), printed, 0.55);
     print.position.z = 0.01;
-    return { canvas, namePlacement: { x: 0.5, y: 0.9, size: 0.07 }, camera: [0, 0.2, 10.2], target: [0, 0.1, 0], polar: [0.38, 0.58], spin: 'sway', blank: fabric };
+    return { canvas, camera: [0, 0.2, 10.2], target: [0, 0.1, 0], polar: [0.38, 0.58], spin: 'sway', blank: fabric };
   }
 
   // Apron: a bib apron shape cut from the print, with neck strap and waist ties.
   printed.roughness = 0.9;
   printed.side = THREE.DoubleSide;
-  canvas.width = 1024;
-  canvas.height = 1600;
   const shape = new THREE.Shape();
   shape.moveTo(-0.75, 2.2);
   shape.lineTo(0.75, 2.2);
@@ -210,18 +198,18 @@ function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshSt
   tube([[-0.68, 2.18, 0], [-0.6, 2.9, -0.15], [0, 3.25, -0.3], [0.6, 2.9, -0.15], [0.68, 2.18, 0]]);
   tube([[-1.36, 0.5, 0], [-1.75, 0.45, -0.1], [-1.95, 0.1, -0.05], [-1.85, -0.5, 0.05]]);
   tube([[1.36, 0.5, 0], [1.75, 0.45, -0.1], [1.95, 0.1, -0.05], [1.85, -0.5, 0.05]]);
-  return { canvas, namePlacement: { x: 0.5, y: 0.2, size: 0.05 }, camera: [0, 0.4, 10.5], target: [0, 0.4, 0], polar: [0.38, 0.58], spin: 'sway' };
+  return { canvas, camera: [0, 0.4, 10.5], target: [0, 0.4, 0], polar: [0.38, 0.58], spin: 'sway' };
 }
 
 // A 3D product you can turn by dragging. The chosen design is drawn onto a canvas shaped like
 // the print area and applied to the model. Loaded only on product pages that use it, so it
 // doesn't slow down the rest of SJT.
-export default function DesignViewer({ kind, design, name, blankColour, onUnavailable }: Props) {
+export default function DesignViewer({ kind, spec, description, blankColour, onUnavailable }: Props) {
   const blankRef = useRef<THREE.MeshStandardMaterial | undefined>(undefined);
   const mountRef = useRef<HTMLDivElement>(null);
-  const printRef = useRef<{ canvas: HTMLCanvasElement; texture: THREE.CanvasTexture; namePlacement?: NamePlacement; overlay?: Built['overlay'] } | null>(null);
-  const latest = useRef({ design, name });
-  latest.current = { design, name };
+  const printRef = useRef<{ canvas: HTMLCanvasElement; texture: THREE.CanvasTexture; overlay?: Built['overlay'] } | null>(null);
+  const latest = useRef(spec);
+  latest.current = spec;
   const [hint, setHint] = useState(true);
 
   useEffect(() => {
@@ -258,11 +246,11 @@ export default function DesignViewer({ kind, design, name, blankColour, onUnavai
     texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
     printed.map = texture;
     scene.add(group);
-    printRef.current = { canvas: built.canvas, texture, namePlacement: built.namePlacement, overlay: built.overlay };
+    printRef.current = { canvas: built.canvas, texture, overlay: built.overlay };
     blankRef.current = built.blank;
     if (built.blank && blankColour) built.blank.color.set(BLANK_COLOURS[blankColour] || '#f7f6f2');
     const redraw = () => {
-      drawDesign(built.canvas, latest.current.design, latest.current.name, built.namePlacement, redraw);
+      renderDesign(built.canvas, latest.current, redraw);
       const ctx = built.canvas.getContext('2d');
       if (built.overlay && ctx) built.overlay(ctx, built.canvas.width, built.canvas.height);
       texture.needsUpdate = true;
@@ -333,19 +321,25 @@ export default function DesignViewer({ kind, design, name, blankColour, onUnavai
     if (blankRef.current && blankColour) blankRef.current.color.set(BLANK_COLOURS[blankColour] || '#f7f6f2');
   }, [blankColour]);
 
+  // Redraw the print when the design changes, at most once per frame.
   useEffect(() => {
-    const print = printRef.current;
-    if (!print) return;
+    let frame = 0;
     const redraw = () => {
-      drawDesign(print.canvas, design, name, print.namePlacement, redraw);
-      const ctx = print.canvas.getContext('2d');
-      if (print.overlay && ctx) print.overlay(ctx, print.canvas.width, print.canvas.height);
-      print.texture.needsUpdate = true;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const print = printRef.current;
+        if (!print) return;
+        renderDesign(print.canvas, spec, redraw);
+        const ctx = print.canvas.getContext('2d');
+        if (print.overlay && ctx) print.overlay(ctx, print.canvas.width, print.canvas.height);
+        print.texture.needsUpdate = true;
+      });
     };
     redraw();
-  }, [design, name]);
+    return () => cancelAnimationFrame(frame);
+  }, [spec]);
 
-  return <div className="design-viewer" ref={mountRef} role="img" aria-label={`3D preview of the ${LABELS[kind]} with the ${design} design${blankColour ? ` in ${blankColour.toLowerCase()}` : ''}${name.trim() ? ` and the name “${name.trim()}”` : ''}. Drag to turn it.`}>
+  return <div className="design-viewer" ref={mountRef} role="img" aria-label={`3D preview of the ${LABELS[kind]}${blankColour ? ` in ${blankColour.toLowerCase()}` : ''}: ${description}. Drag to turn it.`}>
     {hint && <span className="design-viewer-hint" aria-hidden="true">Drag to turn ⟲</span>}
   </div>;
 }

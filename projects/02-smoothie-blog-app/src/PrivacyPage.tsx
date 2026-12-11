@@ -35,6 +35,7 @@ export function PrivacyPage() {
         <li>SJT doesn’t use cookies, ads or tracking analytics.</li>
         <li>If you join the email list, your email address is held by our email service so we can send you recipes. You can unsubscribe at any time.</li>
         <li>Saved recipes stay in your own browser. We never see them.</li>
+        <li>Designs and photos you make in the shop’s design studio stay on your device. Nothing is uploaded.</li>
         <li>The nearby map only uses your location if you allow it, and we don’t keep it. You can search by town or postcode instead.</li>
         <li>We don’t sell your information to anyone.</li>
       </ul>
@@ -43,6 +44,11 @@ export function PrivacyPage() {
     <Section title="The email list">
       <p>Joining is optional. When you sign up, the address you type goes straight to {provider ? <a href={provider.privacyUrl} target="_blank" rel="noopener noreferrer">{provider.name}</a> : 'our email service'}, which stores it and sends the emails for us. We use it only to send SJT recipes and occasional news about SJT, such as a new guide. We don’t share it with advertisers.</p>
       <p>You’ll get an email asking you to confirm before anything else is sent. Every email has an unsubscribe link, and unsubscribing stops all emails straight away. We rely on your consent for this, and you can withdraw it at any time.</p>
+    </Section>
+
+    <Section title="The design studio">
+      <p>When you design a product in the shop, your design (pattern, colours, text and stickers) is saved in your browser’s local storage so it’s still there next time. Photos or artwork you add are opened only inside your browser tab: they aren’t uploaded to SJT or anyone else, and they’re gone when you close the tab. Clearing your browser data removes saved designs.</p>
+      <p>The shop isn’t taking orders yet. When it does, this page will explain what happens to a design you choose to order, before you order it.</p>
     </Section>
 
     <Section title="Saved recipes and your shopping list">
