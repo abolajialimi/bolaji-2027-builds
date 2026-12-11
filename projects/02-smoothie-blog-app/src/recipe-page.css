@@ -96,3 +96,14 @@ a.recipe-title { text-decoration: none; }
   .newsletter-band { margin: 0 20px 50px; padding: 26px 22px; }
   .newsletter-form { flex-direction: column; }
 }
+
+/* Nearby: search by town or postcode (NearbySpotsMapbox.tsx). */
+.place-search { margin-top: 22px; display: grid; gap: 7px; max-width: 520px; }
+.place-search label { font: 10px 'DM Mono', monospace; letter-spacing: .8px; text-transform: uppercase; color: #889478; }
+.place-search div { display: flex; gap: 8px; }
+.place-search input { flex: 1; min-width: 0; border: 1px solid #d7ddce; border-radius: 999px; background: #fffdf8; padding: 11px 16px; font: 15px 'DM Sans', sans-serif; color: #354239; }
+.place-search input:focus { outline: 2px solid #9aab87; outline-offset: 1px; }
+.place-search button { border: 0; border-radius: 999px; background: #526b49; color: #fff; padding: 11px 20px; font: 500 14px 'DM Sans', sans-serif; cursor: pointer; }
+.place-search button:disabled { opacity: .5; cursor: default; }
+.place-search-current { margin: 10px 0 0; font-size: 13px; color: #687368; }
+.place-search-current strong { color: #354239; font-weight: 500; }

@@ -35,7 +35,7 @@ export function PrivacyPage() {
         <li>SJT doesn’t use cookies, ads or tracking analytics.</li>
         <li>If you join the email list, your email address is held by our email service so we can send you recipes. You can unsubscribe at any time.</li>
         <li>Saved recipes stay in your own browser. We never see them.</li>
-        <li>The nearby map only uses your location if you allow it, and we don’t keep it.</li>
+        <li>The nearby map only uses your location if you allow it, and we don’t keep it. You can search by town or postcode instead.</li>
         <li>We don’t sell your information to anyone.</li>
       </ul>
     </Section>
@@ -51,6 +51,7 @@ export function PrivacyPage() {
 
     <Section title="Nearby spots and your location">
       <p>The nearby map asks your browser for your location only when you press the button to search, and your browser asks your permission first. If you agree, your approximate position is sent to <a href="https://www.mapbox.com/legal/privacy" target="_blank" rel="noopener noreferrer">Mapbox</a> to find smoothie, juice and tea places near you and to draw the map. We don’t store your location or the results.</p>
+      <p>You can also skip sharing your location and type a town, city or postcode instead. What you type is sent to Mapbox to find that place, and it isn’t stored by SJT either.</p>
       <p>When the map is shown, Mapbox’s map software may also keep a small anonymous identifier in your browser and send Mapbox basic counts of map loads. This happens only on the Nearby page.</p>
       <p>If you choose to open Google Maps or Apple Maps from the list, your search and position are passed to that service, and their own privacy policies apply.</p>
     </Section>
