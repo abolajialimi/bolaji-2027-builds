@@ -4,7 +4,13 @@
 
 The web MVP is runnable from the repository root with `npm run dev:smoothie`.
 
-SJT is separated into `/blog`, `/nearby`, and `/shop`. The blog paginates at 12 recipes per page. The public shop route stays locked until launch; to preview storefront development locally, set `VITE_SJT_COMMERCE_PREVIEW=true` in `.env.local` and restart Vite. Keep this flag off in production; it is a presentation switch, not access control.
+SJT is separated into `/blog`, `/nearby`, and `/shop`. The blog paginates at 12 recipes per page.
+
+Recipes live as Markdown files in `content/recipes/`, one per post. Publishing a recipe means adding a file, with no code change; see [`content/README.md`](content/README.md). The build checks every file and stops with the file name if something is missing or misspelled. Posts marked `draft: true` show only in the dev server.
+
+Each published recipe has its own address, `/blog/<name>`, where `<name>` is the part of the file name after the number (for example `/blog/beet-power`). The build writes a real HTML page for each one at `dist/blog/<name>/index.html`, with the recipe's own title, description, photo preview tags and schema.org recipe data, so links shared in messages show the recipe and search engines can list it. It also writes `dist/blog/`, `dist/nearby/` and `dist/shop/` pages, so any static host serves every address without rewrite rules. Once the domain is chosen, set `SJT_SITE_URL` (see `.env.example`) so the build adds canonical links, `sitemap.xml` and `robots.txt`. The public shop route stays locked until launch; to preview storefront development locally, set `VITE_SJT_COMMERCE_PREVIEW=true` in `.env.local` and restart Vite. Keep this flag off in production; it is a presentation switch, not access control.
+
+The footer links to an `/advertise` page for brands (sponsored recipes, product features, nearby listings). Its enquiry form doesn't send anything itself: it opens an email to you, pre-filled with the brand's details, in the brand's own email app. Set `VITE_SJT_ADVERT_EMAIL` to receive enquiries; until then the page says enquiries open soon. Set `VITE_SJT_TIKTOK_URL`, `VITE_SJT_YOUTUBE_URL`, `VITE_SJT_PINTEREST_URL`, `VITE_SJT_FACEBOOK_URL` and `VITE_SJT_INSTAGRAM_URL` to show follow icons in the footer; each stays hidden until set.
 
 Q2 work adds a location-permission-based Mapbox nearby map and a downloadable guide sampler. If Mapbox is not configured or unavailable, users can continue in Google Maps or Apple Maps. Place results are displayed transiently and not saved. Mapbox Search Box currently documents POI coverage for the US, Canada, and Europe; verify the launch market before relying on its results elsewhere. The paid guide checkout stays disabled until Stripe checkout and secure delivery are configured.
 

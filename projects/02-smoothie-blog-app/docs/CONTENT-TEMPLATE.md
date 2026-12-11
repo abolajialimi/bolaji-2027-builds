@@ -19,6 +19,11 @@ Not just a recipe. Every post answers five questions before it gives amounts:
 
 ## Post structure (copy this for every recipe)
 
+> **On the site:** each post is a file in `content/recipes/`. The header holds
+> goal, time, servings, calories and frequency, and "The recipe" is split into
+> `## Ingredients` (`amount | unit | name`) and `## Method`. See
+> [`content/README.md`](../content/README.md) for the exact file layout.
+
 ```markdown
 # [Recipe name] — [the one-line promise]
 

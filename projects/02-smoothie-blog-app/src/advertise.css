@@ -1,0 +1,37 @@
+/* /advertise page and the footer's follow links. */
+
+.advertise-page { max-width: 1040px; margin: 0 auto; padding: 60px 6vw 90px; color: #4c584b; }
+.advertise-intro { max-width: 640px; }
+.advertise-intro h1 { margin: 10px 0 16px; font: 500 52px/1.05 'Fraunces', serif; color: #354239; }
+.advertise-intro h1 em { color: #9c684e; }
+.advertise-intro p:not(.section-kicker) { font-size: 16px; line-height: 1.7; color: #687368; }
+.advertise-page h2 { margin: 0 0 10px; font: 500 21px 'Fraunces', serif; color: #3e4d3e; }
+.advertise-offers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 44px 0; }
+.advertise-offers article { padding: 22px; background: #f1f2e9; border-left: 2px solid #9aab87; }
+.advertise-offers p, .advertise-standards li, .advertise-enquiry > p { font-size: 14px; line-height: 1.65; color: #687368; margin: 0; }
+.advertise-standards ul { margin: 0; padding-left: 18px; }
+.advertise-standards li + li { margin-top: 5px; }
+.advertise-enquiry { margin-top: 44px; padding-top: 30px; border-top: 1px solid #e4e2d8; }
+.advertise-enquiry a { color: #526b49; }
+.advertise-enquiry form { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; margin-top: 22px; max-width: 720px; }
+.advertise-enquiry label { display: grid; gap: 6px; font: 12px 'DM Sans', sans-serif; color: #4c584b; }
+.advertise-enquiry label small { color: #92998d; font-size: 12px; }
+.advertise-enquiry input, .advertise-enquiry select, .advertise-enquiry textarea { width: 100%; box-sizing: border-box; border: 1px solid #d7ddce; border-radius: 8px; background: #fffdf8; padding: 11px 12px; font: 15px 'DM Sans', sans-serif; color: #354239; }
+.advertise-enquiry input:focus, .advertise-enquiry select:focus, .advertise-enquiry textarea:focus { outline: 2px solid #9aab87; outline-offset: 1px; }
+.advertise-message { grid-column: 1 / -1; }
+.advertise-enquiry button { justify-self: start; border: 0; border-radius: 999px; background: #526b49; color: #fff; padding: 12px 24px; font: 500 14px 'DM Sans', sans-serif; cursor: pointer; }
+.advertise-enquiry button:hover { background: #3f5538; }
+.advertise-status { grid-column: 1 / -1; margin: 0; font-size: 13px; color: #526b49; }
+
+.footer-links { display: flex; align-items: center; gap: 14px; }
+.footer-links a { color: #6c7766; font: 13px 'DM Sans', sans-serif; text-decoration: none; }
+.footer-links a:hover { color: #354239; }
+.footer-links a.footer-social { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border: 1px solid #dcdfd3; border-radius: 50%; }
+.footer-links a.footer-social svg { width: 17px; height: 17px; }
+
+@media (max-width: 800px) {
+  .advertise-page { padding: 36px 20px 60px; }
+  .advertise-intro h1 { font-size: 38px; }
+  .advertise-offers { grid-template-columns: 1fr; margin: 30px 0; }
+  .advertise-enquiry form { grid-template-columns: 1fr; }
+}

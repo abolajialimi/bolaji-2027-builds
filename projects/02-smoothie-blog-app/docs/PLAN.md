@@ -6,6 +6,8 @@
 Goal: traffic engine running. Recipes only visible; e-commerce locked until Phase 3.
 Content rule: every recipe tells its health story — organic ingredients, quality over quantity, calories, frequency, blood pressure / heartbeat / digestion connection.
 - [ ] Pick platform + domain, clean theme with collection artwork
+- [x] Recipes are Markdown files in `content/recipes/` (one file per post, drafts supported, checked at build), so a weekly post needs no code change
+- [x] Every recipe has its own page at `/blog/<name>` with search and link-preview tags built in; set `SJT_SITE_URL` once the domain is picked to add the sitemap
 - [ ] Publish first 4 posts from existing morning-smoothie recipes (use CONTENT-TEMPLATE.md — story-first format, Post #1 Beet Power already drafted, first 12 mapped)
 - [ ] Weekly cadence: 1 post/week (smoothie / juice / infused tea rotation)
 - [ ] Email list signup from day one
