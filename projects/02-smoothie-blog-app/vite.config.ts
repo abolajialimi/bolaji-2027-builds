@@ -33,7 +33,7 @@ function sjtRecipes(siteUrl: string | undefined): Plugin {
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset') return;
       const template = String(index.source);
-      for (const route of ['blog', 'nearby', 'shop', 'advertise']) {
+      for (const route of ['blog', 'nearby', 'shop', 'advertise', 'privacy']) {
         this.emitFile({ type: 'asset', fileName: `${route}/index.html`, source: template });
       }
       const recipes = loadRecipes(RECIPES_DIR, false);

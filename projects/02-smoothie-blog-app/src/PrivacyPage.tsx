@@ -1,0 +1,82 @@
+import { useEffect, type ReactNode } from 'react';
+import { newsletter, site, type NewsletterProvider } from './siteConfig';
+
+// Plain-language privacy notice. Keep it in step with what the site really does:
+// if you add analytics, ads, cookies, accounts or a new service, update this page.
+const LAST_UPDATED = 'December 2026';
+
+const PROVIDERS: Record<NewsletterProvider, { name: string; privacyUrl: string }> = {
+  kit: { name: 'Kit', privacyUrl: 'https://kit.com/privacy' },
+  buttondown: { name: 'Buttondown', privacyUrl: 'https://buttondown.com/legal/privacy' },
+  mailchimp: { name: 'Mailchimp (Intuit)', privacyUrl: 'https://www.intuit.com/privacy/statement/' },
+};
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return <section><h2>{title}</h2>{children}</section>;
+}
+
+export function PrivacyPage() {
+  const provider = newsletter ? PROVIDERS[newsletter.provider] : undefined;
+  const contact = site.contactEmail;
+
+  useEffect(() => {
+    const previous = document.title;
+    document.title = 'Privacy — SJT';
+    return () => { document.title = previous; };
+  }, []);
+
+  return <article className="privacy-page">
+    <p className="section-kicker">SJT · PRIVACY</p>
+    <h1>Your privacy, in plain words.</h1>
+    <p className="privacy-lede">You can read every recipe on SJT without an account, without signing up and without telling us anything about yourself. This page explains the few things that do involve your information. Last updated {LAST_UPDATED}.</p>
+
+    <Section title="The short version">
+      <ul>
+        <li>SJT doesn’t use cookies, ads or tracking analytics.</li>
+        <li>If you join the email list, your email address is held by our email service so we can send you recipes. You can unsubscribe at any time.</li>
+        <li>Saved recipes stay in your own browser. We never see them.</li>
+        <li>The nearby map only uses your location if you allow it, and we don’t keep it.</li>
+        <li>We don’t sell your information to anyone.</li>
+      </ul>
+    </Section>
+
+    <Section title="The email list">
+      <p>Joining is optional. When you sign up, the address you type goes straight to {provider ? <a href={provider.privacyUrl} target="_blank" rel="noopener noreferrer">{provider.name}</a> : 'our email service'}, which stores it and sends the emails for us. We use it only to send SJT recipes and occasional news about SJT, such as a new guide. We don’t share it with advertisers.</p>
+      <p>You’ll get an email asking you to confirm before anything else is sent. Every email has an unsubscribe link, and unsubscribing stops all emails straight away. We rely on your consent for this, and you can withdraw it at any time.</p>
+    </Section>
+
+    <Section title="Saved recipes and your shopping list">
+      <p>When you star a recipe, the list of saved recipes is kept in your browser’s local storage on your own device. It is never sent to us. Clearing your browser data removes it. The shopping list is kept only while the page is open.</p>
+    </Section>
+
+    <Section title="Nearby spots and your location">
+      <p>The nearby map asks your browser for your location only when you press the button to search, and your browser asks your permission first. If you agree, your approximate position is sent to <a href="https://www.mapbox.com/legal/privacy" target="_blank" rel="noopener noreferrer">Mapbox</a> to find smoothie, juice and tea places near you and to draw the map. We don’t store your location or the results.</p>
+      <p>When the map is shown, Mapbox’s map software may also keep a small anonymous identifier in your browser and send Mapbox basic counts of map loads. This happens only on the Nearby page.</p>
+      <p>If you choose to open Google Maps or Apple Maps from the list, your search and position are passed to that service, and their own privacy policies apply.</p>
+    </Section>
+
+    <Section title="Sharing, links and other services">
+      <ul>
+        <li>The Share buttons open WhatsApp, Facebook, X or Telegram with a link to the recipe. Nothing is sent until you press one, and then that service’s policy applies.</li>
+        <li>Recipe photos are loaded from Unsplash, so their servers see a normal web request from your browser, like any website you visit.</li>
+        <li>The advertising enquiry form doesn’t send anything itself. It opens an email in your own email app, and you choose whether to send it.</li>
+        <li>Links to our social media pages take you to those platforms, where their policies apply.</li>
+      </ul>
+    </Section>
+
+    <Section title="Your rights">
+      <p>You can ask what information we hold about you, ask us to correct it, or ask us to delete it. For the email list, unsubscribing removes you from mailings, and we can delete your address completely if you ask. Depending on where you live (for example the UK or EU), you can also complain to your local data protection authority.</p>
+    </Section>
+
+    <Section title="Children">
+      <p>SJT is written for adults. We don’t knowingly collect information from children under 16. If you think a child has joined the email list, contact us and we’ll remove them.</p>
+    </Section>
+
+    <Section title="Contact">
+      {contact
+        ? <p>Questions or requests about your information: <a href={`mailto:${contact}?subject=${encodeURIComponent('Privacy question')}`}>{contact}</a>.</p>
+        : <p>A contact address for privacy questions will be added here shortly. In the meantime, use the unsubscribe link in any SJT email.</p>}
+      <p>If we change how SJT uses information, we’ll update this page and the date at the top.</p>
+    </Section>
+  </article>;
+}

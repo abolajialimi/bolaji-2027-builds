@@ -74,7 +74,7 @@ export function recipePageHtml(template: string, recipe: Recipe, siteUrl?: strin
 }
 
 export function sitemapXml(recipes: Recipe[], siteUrl: string) {
-  const paths = ['/blog', '/nearby', '/advertise', ...recipes.map((recipe) => recipePath(recipe.id))];
+  const paths = ['/blog', '/nearby', '/advertise', '/privacy', ...recipes.map((recipe) => recipePath(recipe.id))];
   const urls = paths.map((path) => `  <url><loc>${escapeHtml(`${siteUrl}${path}`)}</loc></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
 }

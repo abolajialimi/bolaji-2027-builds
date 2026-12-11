@@ -11,8 +11,12 @@ function emailAddress(value: string | undefined) {
   return text && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) ? text : undefined;
 }
 
+const advertEmail = emailAddress(import.meta.env.VITE_SJT_ADVERT_EMAIL);
+
 export const site = {
-  advertEmail: emailAddress(import.meta.env.VITE_SJT_ADVERT_EMAIL),
+  advertEmail,
+  // For privacy questions; falls back to the advertising address if not set.
+  contactEmail: emailAddress(import.meta.env.VITE_SJT_CONTACT_EMAIL) || advertEmail,
 };
 
 // Email signup. Each service expects the reader's email under a different field name.

@@ -24,6 +24,10 @@ The box stays hidden until both settings are in `.env.local` (and in your host's
 
 Restart the dev server, sign up with your own email once, and confirm the subscriber appears in the service.
 
+### Privacy page
+
+`/privacy` explains, in plain language, what the site does with information: email signups (held by the email service), saved recipes (browser only), location on the Nearby page (sent to Mapbox only after permission), and outside links. It's linked from the footer and the signup box. It names the configured email service automatically. Set `VITE_SJT_CONTACT_EMAIL` for privacy questions (it falls back to the advertising email). Update the page if you add analytics, ads, cookies or accounts. It is a starting point, not legal advice.
+
 Q2 work adds a location-permission-based Mapbox nearby map and a downloadable guide sampler. If Mapbox is not configured or unavailable, users can continue in Google Maps or Apple Maps. Place results are displayed transiently and not saved. Mapbox Search Box currently documents POI coverage for the US, Canada, and Europe; verify the launch market before relying on its results elsewhere. The paid guide checkout stays disabled until Stripe checkout and secure delivery are configured.
 
 To configure the map, copy `.env.example` to `.env.local` in this workspace and add a Mapbox public token restricted to your local and production SJT domains. Never put a secret token in a `VITE_*` variable. For the guide, add `VITE_SJT_GUIDE_CHECKOUT_URL` using a `https://buy.stripe.com/...` Payment Link. This URL is public client configuration, not a secret key. Configure Stripe post-payment delivery to a secure fulfillment endpoint before enabling paid sales; the current frontend only gates the checkout link and does not fulfill paid downloads.

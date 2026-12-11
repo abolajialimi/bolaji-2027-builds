@@ -5,6 +5,7 @@ import { WELLNESS_GOALS, amountText, recipePath, type Recipe } from '../content/
 import { RecipeNotFound, RecipePage } from './RecipePage';
 import { AdvertisePage } from './AdvertisePage';
 import { NewsletterSignup } from './NewsletterSignup';
+import { PrivacyPage } from './PrivacyPage';
 import { icons } from './icons';
 import { socialProfiles } from './siteConfig';
 
@@ -33,7 +34,8 @@ function App() {
   const isNearbyPage = pathname === '/nearby';
   const isShopPage = pathname === '/shop';
   const isAdvertisePage = pathname === '/advertise';
-  const isBlogPage = !isNearbyPage && !isShopPage && !isRecipePage && !isAdvertisePage;
+  const isPrivacyPage = pathname === '/privacy';
+  const isBlogPage = !isNearbyPage && !isShopPage && !isRecipePage && !isAdvertisePage && !isPrivacyPage;
   const commercePreview = import.meta.env.VITE_SJT_COMMERCE_PREVIEW === 'true';
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Everything');
@@ -199,10 +201,11 @@ function App() {
     <section className="notebook-band" id="note"><div className="notebook-index">A NOTE FROM THE KITCHEN<br />NO. 001</div><p>It doesn’t need to be complicated<br />to be <em>worth making.</em></p><span>Keep the good bits. Leave the rest.</span></section>
     </>}
     {isAdvertisePage && <AdvertisePage />}
+    {isPrivacyPage && <PrivacyPage />}
     {isRecipePage && (recipe ? <RecipePage key={recipe.id} recipe={recipe} isSaved={saved.includes(recipe.id)} onToggleSave={() => toggleSaved(recipe.id)} onAddToList={addToList} onNavigate={followLink} /> : <RecipeNotFound onNavigate={followLink} />)}
     {isNearbyPage && <div className="standalone-page"><Suspense fallback={<section className="nearby-loading">Loading nearby discovery…</section>}><NearbySpots /></Suspense></div>}
     {isShopPage && (commercePreview ? <ShopPreview onDownloadGuideSample={downloadGuidePreview} guideMessage={guideMessage} checkoutUrl={guidePaymentUrl} /> : <ShopLocked />)}
-    <footer className="site-footer" id="about"><a className="wordmark" href="/blog" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a><span>Smoothies, juices & tea, made with care.</span><nav className="footer-links" aria-label="Follow and work with SJT"><a href="/advertise">Advertise</a>{socialProfiles.map((profile) => <a key={profile.network} className="footer-social" href={profile.url} target="_blank" rel="noopener noreferrer" aria-label={`SJT on ${profile.name} (opens in a new tab)`}>{icons[profile.network]}</a>)}</nav><span>© 2027 · SJT</span></footer>
+    <footer className="site-footer" id="about"><a className="wordmark" href="/blog" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a><span>Smoothies, juices & tea, made with care.</span><nav className="footer-links" aria-label="Follow and work with SJT"><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a>{socialProfiles.map((profile) => <a key={profile.network} className="footer-social" href={profile.url} target="_blank" rel="noopener noreferrer" aria-label={`SJT on ${profile.name} (opens in a new tab)`}>{icons[profile.network]}</a>)}</nav><span>© 2027 · SJT</span></footer>
 
     {(isBlogPage || isRecipePage) && shoppingOpen && <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShoppingOpen(false); }}><aside className="shopping-drawer" role="dialog" aria-modal="true" aria-labelledby="shopping-heading"><button className="modal-close" onClick={() => setShoppingOpen(false)} aria-label="Close shopping list">×</button><p className="section-kicker">A LITTLE LIST</p><h2 id="shopping-heading">Market things.</h2><p className="drawer-copy">Ingredients gathered from your recipe notes.</p><ul>{shoppingItems.map((item) => <li key={item}><label><input type="checkbox" /><span>{item}</span></label></li>)}</ul><button className="clear-list" onClick={() => setShoppingItems([])}>Clear list</button></aside></div>}
   </main>;

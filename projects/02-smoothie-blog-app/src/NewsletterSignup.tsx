@@ -17,7 +17,7 @@ export function NewsletterSignup({ variant = 'band' }: { variant?: 'band' | 'inl
     <div className="newsletter-copy">
       <p className="section-kicker">THE SJT LETTER · OPTIONAL</p>
       <h2 id={`${id}-heading`}>One good recipe a week, in your inbox.</h2>
-      <p>The story, the ingredients and a gentle note. No spam, and you can unsubscribe any time. You don’t need to sign up to read anything here.</p>
+      <p>The story, the ingredients and a gentle note. No spam, and you can unsubscribe any time. You don’t need to sign up to read anything here. <a href="/privacy">How we handle your email</a>.</p>
     </div>
     {sent
       ? <p className="newsletter-thanks" role="status">Thank you. Check your inbox for a confirmation email to finish signing up (it may land in spam).</p>

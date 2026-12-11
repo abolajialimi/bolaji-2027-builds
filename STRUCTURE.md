@@ -49,6 +49,7 @@ bolaji-2027-builds/
     │   │   ├── ShareDialog.tsx
     │   │   ├── NewsletterSignup.tsx
     │   │   ├── AdvertisePage.tsx
+    │   │   ├── PrivacyPage.tsx
     │   │   ├── CommercePages.tsx
     │   │   ├── NearbySpotsMapbox.tsx
     │   │   ├── siteConfig.ts
