@@ -81,6 +81,6 @@ Recipe files are in `content/recipes/`. How to edit them: `content/README.md`.
 - [ ] Hosted database, email service (Resend) and your admin email on the server
       (`docs/ACCOUNTS-AND-ADMIN.md`)
 - [ ] Clear the shop's launch blockers in `docs/SHOP-VALIDATION.md` (Stripe webhook, rate limits,
-      a server switch for the shop) and repeat its permission check
+      and set `SJT_SHOP_OPEN=true` with `VITE_SJT_COMMERCE_PREVIEW=true`) and repeat its permission check
 - [ ] Leave the Stripe keys (`VITE_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`) **unset** on the
       live site until the shop launches (see `docs/CHECKOUT.md`)

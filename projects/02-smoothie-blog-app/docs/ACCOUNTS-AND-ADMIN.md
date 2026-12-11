@@ -57,6 +57,8 @@ Local data is kept in `.data/sjt-dev.json`, which is never committed. Delete it 
 2. **Email service.** Create a Resend account, verify your domain, and set `RESEND_API_KEY` and
    `SJT_EMAIL_FROM` (for example `SJT <hello@yourdomain>`) as server secrets.
 3. **Admin email.** Set `SJT_ADMIN_EMAILS` to your own email on the server.
+   Until you set `SJT_SHOP_OPEN=true` there, only admins can sign in, order or send messages
+   (see docs/SHOP-VALIDATION.md).
 4. **Review the drafts**: shipping and returns policies, and the new privacy page sections.
 5. **Stripe webhook** to record payments that finish after the customer leaves the page
    (see `docs/CHECKOUT.md`).

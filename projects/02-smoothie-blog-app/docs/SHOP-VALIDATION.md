@@ -96,6 +96,30 @@ one admin role; a support role with fewer rights can be added when staff join.
 - Pages are built with React, which escapes text, and no page inserts raw HTML.
 - Traffic counts store no IP address, cookie or device detail.
 
+## Shop switch (server)
+
+`SJT_SHOP_OPEN` keeps the shop closed on the server, not only hidden in the browser.
+- **Unset (the default, and the live site until launch):**
+  - Customer shop, checkout, order status, support and account addresses answer 404,
+    "The SJT shop isn't open yet".
+  - Sign-in links go to admin emails only. Everyone gets the same reply, so the reply doesn't
+    reveal which emails are admins.
+  - Admins can still use everything, including trying the shop.
+- **`true`:** open to customers. Your `.env.local` has it set to `true` so the preview works
+  on your Mac.
+- **At launch:** set it together with `VITE_SJT_COMMERCE_PREVIEW=true`.
+- **Where to see it:** admin → System health.
+
+Checked with the switch closed and open:
+
+| Address | Guest, closed | Admin, closed | Guest, open |
+|---|---|---|---|
+| `GET /api/shop/products` | 404 | 200 | 200 |
+| `POST /api/checkout/practice` | 404 | 200 | 200 |
+| `POST /api/messages` | 404 | 200 | 200 |
+| `GET /api/account` | 404 | 200 | 401 |
+| Sign-in link for a customer email | not sent | n/a | sent |
+
 ## Defects found and fixed in this check
 
 | # | Problem | Fix |
@@ -129,13 +153,10 @@ Blockers:
    The current limits count per email, so they don't stop one person trying many emails.
 
 Recommended:
-5. **Server switch for the shop.** At the moment only the browser setting
-   `VITE_SJT_COMMERCE_PREVIEW` hides the shop. Add a matching server setting so the shop
-   addresses also refuse requests until launch.
-6. **Record who made each admin change** in the order and message history, and add a support
+5. **Record who made each admin change** in the order and message history, and add a support
    role with fewer rights when staff join.
-7. **Clean-up job** for expired sessions and sign-in links.
-8. **Security headers** (Content-Security-Policy, Referrer-Policy) in a Cloudflare `_headers`
+6. **Clean-up job** for expired sessions and sign-in links.
+7. **Security headers** (Content-Security-Policy, Referrer-Policy) in a Cloudflare `_headers`
    file.
 
 ## Repeating the check
