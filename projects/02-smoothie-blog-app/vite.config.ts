@@ -134,7 +134,7 @@ export default defineConfig(({ mode }) => {
   const root = fileURLToPath(new URL('.', import.meta.url));
   const env = loadEnv(mode, root, 'SJT_');
   // Server-only values: read here, never sent to the browser.
-  const serverEnv: ApiEnv = { ...loadEnv(mode, root, ['STRIPE_', 'SJT_ALLOW_', 'SJT_ADMIN_', 'RESEND_', 'SJT_EMAIL_']), SJT_DEV_LOGIN_LINKS: 'true', SJT_PRACTICE_ORDERS: 'true' };
+  const serverEnv: ApiEnv = { ...loadEnv(mode, root, ['STRIPE_', 'SJT_ALLOW_', 'SJT_ADMIN_', 'RESEND_', 'SJT_EMAIL_', 'SJT_SHOP_']), SJT_DEV_LOGIN_LINKS: 'true', SJT_PRACTICE_ORDERS: 'true' };
   const siteUrl = env.SJT_SITE_URL?.trim().replace(/\/+$/, '') || undefined;
   if (siteUrl && !/^https?:\/\/[^/]+$/.test(siteUrl)) {
     throw new Error(`SJT_SITE_URL should be just the site address, like https://sjt.example, got "${env.SJT_SITE_URL}".`);

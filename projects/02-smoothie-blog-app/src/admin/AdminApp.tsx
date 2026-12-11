@@ -96,7 +96,7 @@ function Head({ title, children }: { title: string; children?: ReactNode }) {
 
 // ------------------------------------------------------------ overview
 
-type HealthInfo = { store: string; stripe: 'none' | 'test' | 'live' | 'live-refused'; email: boolean; devLoginLinks: boolean; adminCount: number };
+type HealthInfo = { store: string; stripe: 'none' | 'test' | 'live' | 'live-refused'; email: boolean; devLoginLinks: boolean; adminCount: number; shopOpen: boolean };
 type OverviewData = {
   orders30: number; revenue30: number; toFulfil: number; practice: number; customers: number; newCustomers30: number;
   openMessages: number; views7: number; recentOrders: Order[]; health: HealthInfo;
@@ -455,6 +455,7 @@ function Health() {
     [!data.store.startsWith('Local') && data.store !== 'None', 'Database', data.store.startsWith('Local') ? `${data.store}. Fine for testing on this Mac; the live site needs a hosted database.` : data.store],
     [data.stripe === 'test' || data.stripe === 'live', 'Payments (Stripe)', { none: 'Not connected: checkout offers practice orders only. See docs/CHECKOUT.md.', test: 'Test mode: test cards only, no real money.', live: 'LIVE: real payments are on.', 'live-refused': 'A live key is set but live payments aren’t switched on (SJT_ALLOW_LIVE_PAYMENTS).' }[data.stripe]],
     [data.email, 'Email service', data.email ? 'Sign-in links and shipping emails are sent.' : data.devLoginLinks ? 'Not set up. On this Mac, sign-in links show on the page instead.' : 'Not set up: customers can’t sign in.'],
+    [data.shopOpen, 'Shop open to customers', data.shopOpen ? 'Open (SJT_SHOP_OPEN=true): customers can sign in, order and send messages.' : 'Closed until launch: only admins can sign in, order or send messages. Set SJT_SHOP_OPEN=true to open it.'],
     [data.adminCount > 0, 'Admins', `${data.adminCount} admin email${data.adminCount === 1 ? '' : 's'} (SJT_ADMIN_EMAILS).`],
     [Boolean(import.meta.env.VITE_MAPBOX_ACCESS_TOKEN), 'Nearby map (Mapbox)', import.meta.env.VITE_MAPBOX_ACCESS_TOKEN ? 'Token set. Remember to restrict it to your web addresses.' : 'No token: the Nearby map can’t load.'],
     [Boolean(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY), 'Stripe card form', import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY ? 'Publishable key set.' : 'No publishable key (VITE_STRIPE_PUBLISHABLE_KEY).'],

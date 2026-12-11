@@ -6,6 +6,9 @@
 //               GET /api/account   PUT /api/account/profile   POST /api/orders/lookup
 //   Forms       POST /api/messages        Traffic   POST /api/track
 //   Admin       /api/admin/… (signed-in admins only: emails in SJT_ADMIN_EMAILS)
+//
+// Until launch, SJT_SHOP_OPEN is not 'true' and every customer address above answers
+// "not open yet": only admins can sign in, so the shop can be prepared in admin.
 
 import { products } from '../content/shop-catalog';
 import { settingFor, type ProductSetting, type ProductSettings, type ProductStatus } from '../content/shop-pricing';
@@ -20,7 +23,12 @@ export type ApiEnv = CheckoutEnv & EmailEnv & {
   SJT_ADMIN_EMAILS?: string;
   SJT_DEV_LOGIN_LINKS?: string; // 'true' only in `npm run dev`: shows sign-in links on the page
   SJT_PRACTICE_ORDERS?: string; // 'true' only in `npm run dev`: saves practice orders (no payment)
+  SJT_SHOP_OPEN?: string;       // 'true' opens the shop, accounts and support to customers (launch)
 };
+
+const shopOpen = (env: ApiEnv) => env.SJT_SHOP_OPEN === 'true';
+// Customer addresses that stay closed until launch. Sign-in stays open for admins only.
+const SHOP_ROUTES = ['/api/shop/', '/api/checkout/', '/api/orders/', '/api/messages', '/api/account'];
 
 type Ctx = { request: Request; url: URL; env: ApiEnv; store?: Store };
 
@@ -102,6 +110,11 @@ export async function handleApi(request: Request, env: ApiEnv, store?: Store): P
   }
 
   try {
+    if (!shopOpen(env) && SHOP_ROUTES.some((route) => path === route || path.startsWith(route))) {
+      // Admins can still try the shop while it's closed.
+      const email = await currentEmail(ctx);
+      if (!email || !adminEmails(env).includes(email)) return fail(404, 'The SJT shop isn’t open yet.', 'shop-closed');
+    }
     if (path === '/api/shop/products' && method === 'GET') return shopProducts(ctx);
     if (path === '/api/checkout/payment-intent' && method === 'POST') return paymentIntent(ctx);
     if (path === '/api/checkout/confirm' && method === 'POST') return confirmPayment(ctx);
@@ -250,6 +263,9 @@ async function requestLink({ request, url, env, store }: Ctx) {
   // At most 3 links per email every 10 minutes.
   const recent = (await store!.list<LoginToken>('loginTokens')).filter((item) => item.email === email && Date.parse(item.createdAt) > Date.now() - 10 * 60_000);
   if (recent.length >= 3) return fail(429, 'We’ve sent a few links already. Please check your email, or try again in 10 minutes.');
+  // While the shop is closed only admins get a link. Everyone gets the same answer, so the
+  // reply doesn't reveal which emails are admins.
+  if (!shopOpen(env) && !adminEmails(env).includes(email)) return json({ ok: true });
   const token = randomToken();
   const created = new Date();
   await store!.put<LoginToken>('loginTokens', await sha256(token), {
@@ -477,5 +493,6 @@ function health({ env, store }: Ctx) {
     email: emailConfigured(env),
     devLoginLinks: env.SJT_DEV_LOGIN_LINKS === 'true',
     adminCount: adminEmails(env).length,
+    shopOpen: shopOpen(env),
   };
 }
