@@ -5,7 +5,7 @@
 // Facts below come from docs/IDEA.md (vendor check, Dec 10, 2026): Printify 20oz tumbler,
 // wraparound print, 3 blank colours, hand-wash only, base $17.32–23.30, US shipping from $6.89.
 
-export type ShopCategory = 'Drinkware' | 'Kitchen' | 'Apparel' | 'Pantry' | 'Paper' | 'Art';
+export type ShopCategory = 'Gifts' | 'Drinkware' | 'Kitchen' | 'Apparel' | 'Pantry' | 'Paper' | 'Art';
 
 // Products that get the 3D design preview on their page (src/DesignViewer.tsx).
 export type PreviewKind = 'tumbler' | 'insulated-cup' | 'plastic-cup' | 'mug' | 'coasters' | 'canvas' | 'book' | 'recipe-deck' | 'apron' | 'tshirt' | 'cutting-board';
@@ -52,6 +52,30 @@ const PANTRY_TO_CONFIRM = [
 const PANTRY_FULFILMENT = 'Packed and shipped by a food partner who holds the stock, so nothing is stored by SJT. Partner and shipping cost to confirm.';
 
 const catalog: Product[] = [
+  {
+    // Built on its own page (src/shop/GiftSetPage.tsx) from the other products; the price is
+    // the sum of the chosen items (content/shop-pricing.ts, checkGift).
+    id: 'gift-set',
+    name: 'Build a gift set',
+    category: 'Gifts',
+    description: 'Choose two to six SJT pieces, in one design, with a written card for the person who gets it.',
+    stage: 'Concept',
+    details: {
+      launch: 'To decide',
+      summary: 'Put together your own gift from the SJT shop: a cup and coasters, a mug and tea, a board and an apron. Everything comes in one design, packed together with a card carrying your message.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS, note: 'Used on every printed item in the set.' },
+      ],
+      specs: [
+        { label: 'Items', value: 'Two to six, chosen from the shop' },
+        { label: 'Card', value: 'Your message on an SJT card, included' },
+        { label: 'Packaging', value: 'Gift box or wrap; to confirm with the print partner' },
+      ],
+      care: ['Each item keeps its own care instructions'],
+      fulfilment: 'Each item is made to order. Whether the set ships in one box depends on the print partners (items from different partners may arrive separately), to confirm.',
+      toConfirm: ['Decide whether the card is printed or handwritten, and its size', 'Check that items from different partners can ship together, and the gift box', 'Decide whether sets get a discount', 'Hide the price on the packing slip', 'Photograph a finished set'],
+    },
+  },
   {
     id: 'cup',
     name: 'The everyday tumbler',

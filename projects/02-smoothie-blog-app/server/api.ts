@@ -11,7 +11,7 @@
 // "not open yet": only admins can sign in, so the shop can be prepared in admin.
 
 import { products } from '../content/shop-catalog';
-import { settingFor, type ProductSetting, type ProductSettings, type ProductStatus } from '../content/shop-pricing';
+import { GIFT_SET_ID, settingFor, type ProductSetting, type ProductSettings, type ProductStatus } from '../content/shop-pricing';
 import { checkOrder, createStripePayment, stripeMode, stripePaymentStatus, type CheckoutEnv, type CheckoutRequest } from './checkout';
 import { emailConfigured, sendEmail, type EmailEnv } from './email';
 import {
@@ -456,7 +456,8 @@ async function admin(ctx: Ctx, route: string, method: string) {
     const status = input?.status && ['available', 'coming-soon', 'hidden'].includes(input.status) ? input.status : undefined;
     const price = Number(input?.price);
     if (!status) return fail(400, 'Choose available, coming soon or hidden.');
-    if (status === 'available' && !(price >= 100 && price <= 100_000)) return fail(400, 'Set a price between $1 and $1,000 to make it available.');
+    // The gift set has no price of its own (it costs what its items cost).
+    if (status === 'available' && id !== GIFT_SET_ID && !(price >= 100 && price <= 100_000)) return fail(400, 'Set a price between $1 and $1,000 to make it available.');
     const setting: ProductSetting = { status, price: price >= 100 && price <= 100_000 ? Math.round(price) : undefined };
     await store.put('productSettings', id, { id, ...setting });
     return json({ product: { id, ...setting } });

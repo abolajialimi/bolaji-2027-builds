@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { products } from '../../content/shop-catalog';
-import { MAX_QUANTITY } from '../../content/shop-pricing';
+import { MAX_QUANTITY, type GiftInput } from '../../content/shop-pricing';
 import type { DesignSpec } from '../studio/designSpec';
 
 export type BagItem = {
@@ -14,6 +14,7 @@ export type BagItem = {
   usesOwnImages?: boolean;  // those images stay in the tab; print upload comes later
   designNote?: string;      // short description, sent with the order
   thumb?: string;           // small picture of the design (data URL)
+  gift?: GiftInput;         // a gift set: the items chosen and the card
   quantity: number;
 };
 
@@ -57,7 +58,7 @@ const sameChoices = (a: Record<string, string>, b: Record<string, string>) =>
 // Adds an item; the same product with the same choices and no design just goes up in quantity.
 export function addToBag(item: Omit<BagItem, 'lineId'>): BagItem {
   const items = read();
-  const match = !item.spec && items.find((line) => line.productId === item.productId && !line.spec && sameChoices(line.choices, item.choices));
+  const match = !item.spec && !item.gift && items.find((line) => line.productId === item.productId && !line.spec && !line.gift && sameChoices(line.choices, item.choices));
   if (match) {
     const updated = { ...match, quantity: Math.min(MAX_QUANTITY, match.quantity + item.quantity) };
     write(items.map((line) => line.lineId === match.lineId ? updated : line));
@@ -96,7 +97,7 @@ export type PlacedOrder = {
   address: string[];
   shippingLabel: string;
   arrival: string;
-  lines: { name: string; choices: Record<string, string>; quantity: number; lineTotal: number; thumb?: string; image?: string }[];
+  lines: { name: string; choices: Record<string, string>; quantity: number; lineTotal: number; thumb?: string; image?: string; gift?: GiftInput }[];
   subtotal: number;
   shipping: number;
   total: number;

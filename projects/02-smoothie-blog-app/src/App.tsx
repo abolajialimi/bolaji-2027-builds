@@ -8,6 +8,7 @@ import { NewsletterSignup } from './NewsletterSignup';
 import { PrivacyPage } from './PrivacyPage';
 // Product pages carry the design studio, so they load only when opened.
 const ProductPage = lazy(() => import('./ProductPage').then((module) => ({ default: module.ProductPage })));
+const GiftSetPage = lazy(() => import('./shop/GiftSet').then((module) => ({ default: module.GiftSetPage })));
 import { products } from '../content/shop-catalog';
 import { icons } from './icons';
 import { socialProfiles } from './siteConfig';
@@ -235,7 +236,7 @@ function App() {
     {isPrivacyPage && <PrivacyPage />}
     {isRecipePage && (recipe ? <RecipePage key={recipe.id} recipe={recipe} isSaved={saved.includes(recipe.id)} onToggleSave={() => toggleSaved(recipe.id)} onAddToList={addToList} onNavigate={followLink} /> : <RecipeNotFound onNavigate={followLink} />)}
     {isNearbyPage && <div className="standalone-page"><Suspense fallback={<section className="nearby-loading">Loading nearby discovery…</section>}><NearbySpots /></Suspense></div>}
-    {isShopPage && (!commercePreview ? <ShopLocked /> : shopPage ? <Suspense fallback={<div className="product-page-loading">Loading…</div>}>{shopPage === 'bag' ? <BagPage onNavigate={followLink} /> : shopPage === 'checkout' ? <CheckoutPage onNavigate={followLink} /> : <OrderPage onNavigate={followLink} />}</Suspense> : productId ? (product?.details ? <Suspense fallback={<div className="product-page-loading">Loading…</div>}><ProductPage key={product.id + window.location.search} product={{ ...product, details: product.details }} onNavigate={followLink} /></Suspense> : <section className="recipe-missing"><p className="section-kicker">SJT SHOP</p><h1>We couldn’t find that product.</h1><p>It may not have a page yet.</p><a href="/shop" onClick={followLink}>← Back to the shop</a></section>) : <ShopPreview onDownloadGuideSample={downloadGuidePreview} guideMessage={guideMessage} checkoutUrl={guidePaymentUrl} onNavigate={followLink} />)}
+    {isShopPage && (!commercePreview ? <ShopLocked /> : shopPage ? <Suspense fallback={<div className="product-page-loading">Loading…</div>}>{shopPage === 'bag' ? <BagPage onNavigate={followLink} /> : shopPage === 'checkout' ? <CheckoutPage onNavigate={followLink} /> : <OrderPage onNavigate={followLink} />}</Suspense> : productId ? (product?.details ? <Suspense fallback={<div className="product-page-loading">Loading…</div>}>{product.id === 'gift-set' ? <GiftSetPage key={window.location.search} product={{ ...product, details: product.details }} onNavigate={followLink} /> : <ProductPage key={product.id + window.location.search} product={{ ...product, details: product.details }} onNavigate={followLink} />}</Suspense> : <section className="recipe-missing"><p className="section-kicker">SJT SHOP</p><h1>We couldn’t find that product.</h1><p>It may not have a page yet.</p><a href="/shop" onClick={followLink}>← Back to the shop</a></section>) : <ShopPreview onDownloadGuideSample={downloadGuidePreview} guideMessage={guideMessage} checkoutUrl={guidePaymentUrl} onNavigate={followLink} />)}
     {servicePage && (!commercePreview ? <ShopLocked /> : <Suspense fallback={<div className="product-page-loading">Loading…</div>}>
       {servicePage === 'shipping' && <ShippingPage onNavigate={followLink} />}
       {servicePage === 'returns' && <ReturnsPage onNavigate={followLink} />}

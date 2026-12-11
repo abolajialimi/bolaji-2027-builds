@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { money } from '../../content/shop-pricing';
 import { ORDER_STATUS_LABELS, type PublicOrder } from '../../server/types';
+import { GiftSummary, giftThumb } from '../shop/giftSummary';
 
 const STEPS = [
   { status: 'paid', label: 'Ordered' },
@@ -47,11 +48,12 @@ export function OrderTracker({ order, children }: { order: PublicOrder; children
 
     <ul className="order-tracker-lines">
       {order.lines.map((line, index) => <li key={index}>
-        {line.thumb ? <img src={line.thumb} alt="" /> : <span className="bag-thumb-blank" aria-hidden="true" />}
+        {line.thumb || line.gift ? <img src={line.thumb || giftThumb(line.gift!)} alt="" /> : <span className="bag-thumb-blank" aria-hidden="true" />}
         <div>
           <strong>{line.name}</strong>
           {Object.entries(line.choices).map(([name, value]) => <span key={name}>{name}: {value}</span>)}
           {line.designNote && <span>Design: {line.designNote}</span>}
+          {line.gift && <GiftSummary gift={line.gift} />}
           <span>Qty {line.quantity} · {money(line.lineTotal)}</span>
         </div>
       </li>)}

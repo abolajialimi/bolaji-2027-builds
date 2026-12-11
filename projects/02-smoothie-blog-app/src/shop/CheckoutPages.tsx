@@ -17,7 +17,8 @@ import {
   bagCount, clearBag, newOrderNumber, removeFromBag, saveOrder, savedOrders, updateBagItem, useBag,
   type BagItem, type PlacedOrder,
 } from './bag';
-import { productSetting, useProductSettings } from './settings';
+import { bagLinePrice, bagLineProblem, useProductSettings } from './settings';
+import { GiftSummary, giftThumb } from './giftSummary';
 import './checkout.css';
 
 type Nav = { onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void };
@@ -36,6 +37,7 @@ const productFor = (item: { productId: string }) => products.find((product) => p
 function Thumb({ item }: { item: BagItem }) {
   const product = productFor(item);
   if (item.thumb) return <img className="bag-thumb" src={item.thumb} alt="" />;
+  if (item.gift) return <img className="bag-thumb" src={giftThumb(item.gift)} alt="" />;
   if (product?.image) return <img className="bag-thumb" src={product.image} alt="" />;
   return <span className="bag-thumb bag-thumb-blank" aria-hidden="true" />;
 }
@@ -51,9 +53,9 @@ function TestBanner() {
 export function BagPage({ onNavigate }: Nav) {
   const items = useBag();
   const settings = useProductSettings();
-  const unavailable = items.filter((item) => productSetting(item.productId, settings).status !== 'available');
+  const unavailable = items.filter((item) => bagLineProblem(item, settings));
   useEffect(() => { document.title = 'Bag — SJT Shop'; }, []);
-  const subtotal = items.reduce((sum, item) => sum + (productSetting(item.productId, settings).price || 0) * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + bagLinePrice(item, settings), 0);
   const shipping = subtotal >= FREE_SHIPPING_OVER ? 0 : shippingRates('US').standard!.price;
 
   if (!items.length) {
@@ -76,19 +78,21 @@ export function BagPage({ onNavigate }: Nav) {
         <ul className="bag-lines">
           {items.map((item) => {
             const product = productFor(item);
-            const price = productSetting(item.productId, settings).price || 0;
+            const problem = bagLineProblem(item, settings);
             return <li key={item.lineId} className="bag-line">
               <a href={`/shop/${item.productId}`} onClick={onNavigate} tabIndex={-1} aria-hidden="true"><Thumb item={item} /></a>
               <div className="bag-line-info">
-                <div className="bag-line-top"><a className="bag-line-name" href={`/shop/${item.productId}`} onClick={onNavigate}>{product?.name}</a><strong>{money(price * item.quantity)}</strong></div>
+                <div className="bag-line-top"><a className="bag-line-name" href={`/shop/${item.productId}`} onClick={onNavigate}>{product?.name}</a><strong>{money(bagLinePrice(item, settings))}</strong></div>
                 <span className="bag-line-category">{product?.category}</span>
                 {choiceLines(item.choices)}
                 {item.designNote && <span className="bag-line-design">Design: {item.designNote}</span>}
-                {productSetting(item.productId, settings).status !== 'available' && <span className="bag-line-warning">No longer available. Please remove it to check out.</span>}
+                {item.gift && <GiftSummary gift={item.gift} />}
+                {problem && <span className="bag-line-warning">{problem}</span>}
                 {item.usesOwnImages && <span className="bag-line-warning">Uses your own image. It isn’t saved with the order yet; uploading images for printing comes later.</span>}
                 <div className="bag-line-actions">
                   <label>Quantity <select value={item.quantity} onChange={(event) => updateBagItem(item.lineId, { quantity: Number(event.target.value) })}>{Array.from({ length: MAX_QUANTITY }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label>
                   {item.spec && <a href={`/shop/${item.productId}?edit=${item.lineId}`} onClick={onNavigate}>Edit design</a>}
+                  {item.gift && <a href={`/shop/${item.productId}?edit=${item.lineId}`} onClick={onNavigate}>Edit gift set</a>}
                   <button type="button" onClick={() => removeFromBag(item.lineId)}>Remove</button>
                 </div>
               </div>
@@ -176,7 +180,7 @@ export function CheckoutPage({ onNavigate }: Nav) {
     try { return priceOrder(items.map(({ productId, choices, quantity }) => ({ productId, choices, quantity })), delivery.country, rates[method] ? method : 'standard', settings); }
     catch { return null; }
   }, [items, delivery.country, method, rates, settings]);
-  const linesForServer = () => items.map(({ productId, choices, quantity, designNote, spec, thumb, usesOwnImages }) => ({ productId, choices, quantity, note: designNote, spec, thumb, usesOwnImages }));
+  const linesForServer = () => items.map(({ productId, choices, quantity, designNote, spec, thumb, usesOwnImages, gift }) => ({ productId, choices, quantity, note: designNote, spec, thumb, usesOwnImages, gift }));
 
   // Ask the server piece for a payment once delivery and shipping are settled.
   useEffect(() => {
@@ -257,7 +261,7 @@ export function CheckoutPage({ onNavigate }: Nav) {
       name: `${delivery.firstName.trim()} ${delivery.lastName.trim()}`,
       address: [delivery.line1, delivery.line2, [delivery.city, delivery.region, delivery.postcode].filter((part) => part?.trim()).join(', '), country.name].filter((part): part is string => Boolean(part?.trim())),
       shippingLabel: rate.label, arrival: arrivalText(rate.days),
-      lines: order.lines.map((line, index) => ({ name: line.name, choices: line.choices, quantity: line.quantity, lineTotal: line.lineTotal, thumb: items[index]?.thumb, image: productFor(line)?.image })),
+      lines: order.lines.map((line, index) => ({ name: line.name, choices: line.choices, quantity: line.quantity, lineTotal: line.lineTotal, thumb: items[index]?.thumb, image: productFor(line)?.image, gift: line.gift })),
       subtotal: order.subtotal, shipping: order.shipping, total: order.total,
     };
   }
@@ -386,7 +390,7 @@ export function CheckoutPage({ onNavigate }: Nav) {
         </dl>
         <p className="summary-note">Sales tax isn’t added in test mode.</p>
         <h3>In your bag · {bagCount(items)}</h3>
-        <ul className="summary-lines">{items.map((item) => <li key={item.lineId}><Thumb item={item} /><div><strong>{productFor(item)?.name}</strong>{choiceLines(item.choices)}<span>Qty {item.quantity} · {money((productSetting(item.productId, settings).price || 0) * item.quantity)}</span></div></li>)}</ul>
+        <ul className="summary-lines">{items.map((item) => <li key={item.lineId}><Thumb item={item} /><div><strong>{productFor(item)?.name}</strong>{choiceLines(item.choices)}<span>Qty {item.quantity} · {money(bagLinePrice(item, settings))}</span></div></li>)}</ul>
         <a className="checkout-link" href="/shop/bag" onClick={onNavigate}>Edit bag</a>
       </aside>
     </div>
@@ -452,7 +456,7 @@ export function OrderPage({ onNavigate }: Nav) {
       </div>
       <div>
         <h2>Items</h2>
-        <ul className="summary-lines">{order.lines.map((line, index) => <li key={index}>{line.thumb || line.image ? <img className="bag-thumb" src={line.thumb || line.image} alt="" /> : <span className="bag-thumb bag-thumb-blank" />}<div><strong>{line.name}</strong>{choiceLines(line.choices)}<span>Qty {line.quantity} · {money(line.lineTotal)}</span></div></li>)}</ul>
+        <ul className="summary-lines">{order.lines.map((line, index) => <li key={index}>{line.thumb || line.image ? <img className="bag-thumb" src={line.thumb || line.image} alt="" /> : <span className="bag-thumb bag-thumb-blank" />}<div><strong>{line.name}</strong>{choiceLines(line.choices)}{line.gift && <GiftSummary gift={line.gift} />}<span>Qty {line.quantity} · {money(line.lineTotal)}</span></div></li>)}</ul>
         <dl>
           <div><dt>Subtotal</dt><dd>{money(order.subtotal)}</dd></div>
           <div><dt>Shipping</dt><dd>{order.shipping ? money(order.shipping) : 'Free'}</dd></div>

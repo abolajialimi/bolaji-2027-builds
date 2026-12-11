@@ -1,7 +1,7 @@
 // Records the SJT server keeps: orders, customers, messages and page-view counts.
 // Shared by the server code and the account and admin pages.
 
-import type { ShippingMethod } from '../content/shop-pricing';
+import type { GiftInput, ShippingMethod } from '../content/shop-pricing';
 
 export type Delivery = {
   email: string; phone?: string; firstName: string; lastName: string;
@@ -24,6 +24,7 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 export type OrderLine = {
   productId: string; name: string; choices: Record<string, string>; quantity: number; unitPrice: number; lineTotal: number;
   designNote?: string; spec?: unknown; thumb?: string; usesOwnImages?: boolean;
+  gift?: GiftInput; // a gift set: the items chosen and the card
 };
 
 export type OrderEvent = { at: string; status: OrderStatus; note?: string };

@@ -109,7 +109,7 @@ export function AccountPage({ onNavigate }: Nav) {
     let added = 0;
     for (const line of order.lines) {
       if (productSetting(line.productId, settings).status !== 'available') continue;
-      addToBag({ productId: line.productId, choices: line.choices, quantity: line.quantity, spec: line.spec as never, thumb: line.thumb, designNote: line.designNote, usesOwnImages: line.usesOwnImages });
+      addToBag({ productId: line.productId, choices: line.choices, quantity: line.quantity, spec: line.spec as never, thumb: line.thumb, designNote: line.designNote, usesOwnImages: line.usesOwnImages, gift: line.gift });
       added += 1;
     }
     if (added) go('/shop/bag');

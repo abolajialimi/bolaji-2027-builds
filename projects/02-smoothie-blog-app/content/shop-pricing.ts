@@ -62,11 +62,42 @@ export type ProductSettings = Record<string, ProductSetting>;
 
 export function settingFor(id: string, settings?: ProductSettings): ProductSetting {
   const saved = settings?.[id];
+  // The gift set has no price of its own: it costs what its items cost.
+  if (id === GIFT_SET_ID) return { status: saved?.status ?? 'available' };
   const price = saved?.price ?? TEST_PRICES[id];
   return { status: saved?.status ?? (TEST_PRICES[id] ? 'available' : 'coming-soon'), price };
 }
 
-export type OrderLineInput = { productId: string; choices: Record<string, string>; quantity: number };
+// ---------------------------------------------------------------- gift sets
+// A gift set is built from the individual products and comes with a written card.
+// Its price is the sum of the items (no set discount yet: to decide).
+export const GIFT_SET_ID = 'gift-set';
+export const GIFT_SET_SIZE = { min: 2, max: 6 };
+export const GIFT_CARD_LIMITS = { to: 40, from: 40, message: 300, lines: 8 };
+export type GiftCard = { to: string; from: string; message: string };
+export type GiftInput = { items: string[]; card: GiftCard };
+
+// Products that can go in a gift set: every product with a page except the set itself.
+export const giftable = (id: string) => id !== GIFT_SET_ID && products.some((item) => item.id === id && item.details);
+
+// Checks a gift set and works out its price. Throws a readable message if anything doesn't fit.
+export function checkGift(gift: GiftInput | undefined, settings?: ProductSettings): { gift: GiftInput; price: number } {
+  const items = Array.isArray(gift?.items) ? gift!.items.filter((id) => typeof id === 'string') : [];
+  if (items.length < GIFT_SET_SIZE.min || items.length > GIFT_SET_SIZE.max) throw new Error(`A gift set has ${GIFT_SET_SIZE.min} to ${GIFT_SET_SIZE.max} items.`);
+  let price = 0;
+  for (const id of items) {
+    const product = products.find((item) => item.id === id);
+    const setting = settingFor(id, settings);
+    if (!giftable(id) || setting.status !== 'available' || !setting.price) throw new Error(`${product?.name || 'An item in the gift set'} isn’t available right now. Please change the gift set.`);
+    price += setting.price;
+  }
+  const text = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/\r/g, '').trim().slice(0, max) : '');
+  const message = text(gift?.card?.message, GIFT_CARD_LIMITS.message).split('\n').slice(0, GIFT_CARD_LIMITS.lines).join('\n');
+  if (!message) throw new Error('Write a message for the gift card.');
+  return { gift: { items, card: { to: text(gift?.card?.to, GIFT_CARD_LIMITS.to), from: text(gift?.card?.from, GIFT_CARD_LIMITS.from), message } }, price };
+}
+
+export type OrderLineInput = { productId: string; choices: Record<string, string>; quantity: number; gift?: GiftInput };
 export type PricedLine = OrderLineInput & { name: string; unitPrice: number; lineTotal: number };
 export type PricedOrder = { lines: PricedLine[]; subtotal: number; shipping: number; total: number; method: ShippingMethod; country: string };
 
@@ -78,7 +109,8 @@ export function priceOrder(input: OrderLineInput[], country: string, method: Shi
   const lines = input.map((line): PricedLine => {
     const product = products.find((item) => item.id === line.productId && item.details);
     const setting = settingFor(line.productId, settings);
-    const unitPrice = setting.price;
+    const giftSet = line.productId === GIFT_SET_ID && setting.status === 'available' ? checkGift(line.gift, settings) : undefined;
+    const unitPrice = giftSet ? giftSet.price : setting.price;
     if (!product?.details || !unitPrice || setting.status !== 'available') throw new Error(`${product?.name || 'Something in your bag'} isn’t available right now. Please remove it from your bag.`);
     const quantity = Math.floor(Number(line.quantity));
     if (!(quantity >= 1 && quantity <= MAX_QUANTITY)) throw new Error(`Quantity must be 1 to ${MAX_QUANTITY}.`);
@@ -89,7 +121,7 @@ export function priceOrder(input: OrderLineInput[], country: string, method: Shi
       if (option.text ? value.length <= option.text.maxLength : option.values.includes(value)) choices[name] = value;
       else throw new Error(`“${value}” isn’t a choice for ${name}.`);
     }
-    return { productId: product.id, choices, quantity, name: product.name, unitPrice, lineTotal: unitPrice * quantity };
+    return { productId: product.id, choices, quantity, name: product.name, unitPrice, lineTotal: unitPrice * quantity, ...(giftSet ? { gift: giftSet.gift } : {}) };
   });
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
   const rate = shippingRates(country)[method];
