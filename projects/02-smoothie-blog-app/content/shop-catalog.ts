@@ -190,8 +190,8 @@ const catalog: Product[] = [
     name: 'Infused tea blends',
     category: 'Pantry',
     description: 'Loose blends for the slow cups in the journal: ginger, mint, hibiscus, rooibos.',
-    image: 'https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1200&q=85',
-    imageAlt: 'Placeholder photo: a cup of milky tea with biscuits',
+    image: 'https://images.unsplash.com/photo-1563822249548-9a72b6353cd1?auto=format&fit=crop&w=1200&q=85',
+    imageAlt: 'Placeholder photo: spoonfuls of loose herbal tea blends, from chamomile to hibiscus',
     stage: 'Concept',
     details: {
       launch: 'after the cup store',
@@ -215,8 +215,8 @@ const catalog: Product[] = [
     name: 'The smoothie set',
     category: 'Pantry',
     description: 'The dry add-ins behind the journal blends, measured for a week of mornings.',
-    image: 'https://images.unsplash.com/photo-1505252585461-04db1eb84625?auto=format&fit=crop&w=1200&q=85',
-    imageAlt: 'Placeholder photo: layered smoothies in jars topped with fruit',
+    image: 'https://images.unsplash.com/photo-1603305873345-4de7eace6fbc?auto=format&fit=crop&w=1200&q=85',
+    imageAlt: 'Placeholder photo: smoothie add-ins in small bowls: almonds, cacao, matcha and a protein powder',
     stage: 'Concept',
     details: {
       launch: 'after the cup store',
@@ -239,8 +239,8 @@ const catalog: Product[] = [
     name: 'Chia seeds',
     category: 'Pantry',
     description: 'The everyday spoonful for smoothies, overnight oats and puddings.',
-    image: 'https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=1200&q=85',
-    imageAlt: 'Placeholder photo: berry smoothies topped with strawberries and blueberries',
+    image: 'https://images.unsplash.com/photo-1604768802835-899055f0e245?auto=format&fit=crop&w=1200&q=85',
+    imageAlt: 'Placeholder photo: chia seeds spilling from a glass jar',
     stage: 'Concept',
     details: {
       launch: 'after the cup store',
