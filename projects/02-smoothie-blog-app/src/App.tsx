@@ -13,6 +13,11 @@ import { icons } from './icons';
 import { socialProfiles } from './siteConfig';
 
 const NearbySpots = lazy(() => import('./NearbySpotsMapbox'));
+// Bag, checkout and order pages load Stripe, so they load only when opened.
+const BagPage = lazy(() => import('./shop/CheckoutPages').then((module) => ({ default: module.BagPage })));
+const CheckoutPage = lazy(() => import('./shop/CheckoutPages').then((module) => ({ default: module.CheckoutPage })));
+const OrderPage = lazy(() => import('./shop/CheckoutPages').then((module) => ({ default: module.OrderPage })));
+import { bagCount, useBag } from './shop/bag';
 
 const categories = ['Everything', 'Smoothies', 'Juices', 'Tea'];
 const goals = ['All goals', ...WELLNESS_GOALS] as const;
@@ -35,9 +40,11 @@ function App() {
   const recipe = recipeId ? recipes.find((item) => item.id === recipeId) : undefined;
   const isRecipePage = Boolean(recipeId);
   const isNearbyPage = pathname === '/nearby';
-  const productId = pathname.match(/^\/shop\/([^/]+)$/)?.[1];
+  const shopPage = pathname === '/shop/bag' ? 'bag' : pathname === '/shop/checkout' ? 'checkout' : pathname === '/shop/order' ? 'order' : undefined;
+  const productId = shopPage ? undefined : pathname.match(/^\/shop\/([^/]+)$/)?.[1];
   const product = productId ? products.find((item) => item.id === productId && item.details) : undefined;
-  const isShopPage = pathname === '/shop' || Boolean(productId);
+  const isShopPage = pathname === '/shop' || Boolean(productId) || Boolean(shopPage);
+  const bag = useBag();
   const isAdvertisePage = pathname === '/advertise';
   const isPrivacyPage = pathname === '/privacy';
   const isBlogPage = !isNearbyPage && !isShopPage && !isRecipePage && !isAdvertisePage && !isPrivacyPage;
@@ -177,7 +184,7 @@ function App() {
   return <main className="blender-app">
     <header className="site-header">
       <a className="wordmark" href="/blog" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a>
-      <nav className="desktop-nav" aria-label="Main navigation"><a href="/blog" aria-current={isBlogPage || isRecipePage ? 'page' : undefined}>Blog</a><a href="/nearby" aria-current={isNearbyPage ? 'page' : undefined}>Nearby</a><a className={!commercePreview ? 'locked-nav' : ''} href="/shop" aria-current={isShopPage ? 'page' : undefined}>Shop <small>{commercePreview ? 'PREVIEW' : 'LOCKED'}</small></a></nav>
+      <nav className="desktop-nav" aria-label="Main navigation"><a href="/blog" aria-current={isBlogPage || isRecipePage ? 'page' : undefined}>Blog</a><a href="/nearby" aria-current={isNearbyPage ? 'page' : undefined}>Nearby</a><a className={!commercePreview ? 'locked-nav' : ''} href="/shop" aria-current={isShopPage ? 'page' : undefined}>Shop <small>{commercePreview ? 'PREVIEW' : 'LOCKED'}</small></a>{commercePreview && <a className="bag-link" href="/shop/bag" onClick={followLink} aria-current={shopPage === 'bag' ? 'page' : undefined} aria-label={`Bag, ${bagCount(bag)} item${bagCount(bag) === 1 ? '' : 's'}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" d="M5 8h14l-1 13H6L5 8Z" /><path fill="none" stroke="currentColor" strokeWidth="1.6" d="M9 10V6.5a3 3 0 0 1 6 0V10" /></svg>{bagCount(bag) > 0 && <span>{bagCount(bag)}</span>}</a>}</nav>
       {isBlogPage || isRecipePage ? <button className={`saved-button ${showSaved ? 'selected' : ''}`} onClick={() => { if (isRecipePage) { history.pushState({ scrollY: 0 }, '', '/blog'); setPathname('/blog'); setShowSaved(true); restoreScroll.current = SCROLL_TO_RECIPES; } else setShowSaved(!showSaved); setCategory('Everything'); setGoal('All goals'); setRecipePage(1); }} aria-pressed={isBlogPage && showSaved}>Saved <span>{saved.length.toString().padStart(2, '0')}</span></button> : <a className="saved-button back-to-blog" href="/blog">Back to blog</a>}
     </header>
 
@@ -209,7 +216,7 @@ function App() {
     {isPrivacyPage && <PrivacyPage />}
     {isRecipePage && (recipe ? <RecipePage key={recipe.id} recipe={recipe} isSaved={saved.includes(recipe.id)} onToggleSave={() => toggleSaved(recipe.id)} onAddToList={addToList} onNavigate={followLink} /> : <RecipeNotFound onNavigate={followLink} />)}
     {isNearbyPage && <div className="standalone-page"><Suspense fallback={<section className="nearby-loading">Loading nearby discovery…</section>}><NearbySpots /></Suspense></div>}
-    {isShopPage && (!commercePreview ? <ShopLocked /> : productId ? (product?.details ? <Suspense fallback={<div className="product-page-loading">Loading…</div>}><ProductPage key={product.id} product={{ ...product, details: product.details }} onNavigate={followLink} /></Suspense> : <section className="recipe-missing"><p className="section-kicker">SJT SHOP</p><h1>We couldn’t find that product.</h1><p>It may not have a page yet.</p><a href="/shop" onClick={followLink}>← Back to the shop</a></section>) : <ShopPreview onDownloadGuideSample={downloadGuidePreview} guideMessage={guideMessage} checkoutUrl={guidePaymentUrl} onNavigate={followLink} />)}
+    {isShopPage && (!commercePreview ? <ShopLocked /> : shopPage ? <Suspense fallback={<div className="product-page-loading">Loading…</div>}>{shopPage === 'bag' ? <BagPage onNavigate={followLink} /> : shopPage === 'checkout' ? <CheckoutPage onNavigate={followLink} /> : <OrderPage onNavigate={followLink} />}</Suspense> : productId ? (product?.details ? <Suspense fallback={<div className="product-page-loading">Loading…</div>}><ProductPage key={product.id + window.location.search} product={{ ...product, details: product.details }} onNavigate={followLink} /></Suspense> : <section className="recipe-missing"><p className="section-kicker">SJT SHOP</p><h1>We couldn’t find that product.</h1><p>It may not have a page yet.</p><a href="/shop" onClick={followLink}>← Back to the shop</a></section>) : <ShopPreview onDownloadGuideSample={downloadGuidePreview} guideMessage={guideMessage} checkoutUrl={guidePaymentUrl} onNavigate={followLink} />)}
     <footer className="site-footer" id="about"><a className="wordmark" href="/blog" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a><span>Smoothies, juices & tea, made with care.</span><nav className="footer-links" aria-label="Follow and work with SJT"><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a>{socialProfiles.map((profile) => <a key={profile.network} className="footer-social" href={profile.url} target="_blank" rel="noopener noreferrer" aria-label={`SJT on ${profile.name} (opens in a new tab)`}>{icons[profile.network]}</a>)}</nav><span>© 2027 · SJT</span></footer>
 
     {(isBlogPage || isRecipePage) && shoppingOpen && <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShoppingOpen(false); }}><aside className="shopping-drawer" role="dialog" aria-modal="true" aria-labelledby="shopping-heading"><button className="modal-close" onClick={() => setShoppingOpen(false)} aria-label="Close shopping list">×</button><p className="section-kicker">A LITTLE LIST</p><h2 id="shopping-heading">Market things.</h2><p className="drawer-copy">Ingredients gathered from your recipe notes.</p><ul>{shoppingItems.map((item) => <li key={item}><label><input type="checkbox" /><span>{item}</span></label></li>)}</ul><button className="clear-list" onClick={() => setShoppingItems([])}>Clear list</button></aside></div>}

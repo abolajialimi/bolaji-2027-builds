@@ -33,7 +33,9 @@ bolaji-2027-builds/
     │   ├── .env.example
     │   ├── index.html
     │   ├── package.json
-    │   ├── vite.config.ts            (loads recipes, builds per-recipe pages)
+    │   ├── vite.config.ts            (loads recipes, builds per-recipe pages, serves the checkout API locally)
+    │   ├── server/checkout.ts        (prices orders and asks Stripe for a payment)
+    │   ├── functions/api/checkout/   (the same, as a Cloudflare Pages route)
     │   ├── README.md
     │   ├── PLAN.md
     │   ├── content/
@@ -41,7 +43,8 @@ bolaji-2027-builds/
     │   │   ├── recipe-schema.ts
     │   │   ├── recipe-content.ts
     │   │   ├── recipe-pages.ts
-    │   │   ├── shop-catalog.ts       (shop products, prices, options)
+    │   │   ├── shop-catalog.ts       (shop products, options)
+    │   │   ├── shop-pricing.ts       (test prices, shipping, order totals)
     │   │   └── recipes/              (one Markdown file per post: 01-sunrise.md …)
     │   ├── src/
     │   │   ├── App.tsx
@@ -55,6 +58,7 @@ bolaji-2027-builds/
     │   │   ├── ProductPage.tsx        # preview product pages at /shop/<product>
     │   │   ├── DesignViewer.tsx       # 3D product preview (three.js, loaded only on product pages)
     │   │   ├── studio/                # design studio: patterns, stickers, renderer, studio panel
+    │   │   ├── shop/                  # bag, checkout and order confirmation (shop preview only)
     │   │   ├── DesignSwatch.tsx       # design sample shown where a product has no photo yet
     │   │   ├── NearbySpotsMapbox.tsx
     │   │   ├── siteConfig.ts

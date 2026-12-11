@@ -3,7 +3,10 @@ import type { Product, ProductDetails } from '../content/shop-catalog';
 import { DesignSwatch } from './DesignSwatch';
 import { NewsletterSignup } from './NewsletterSignup';
 import { DesignStudio, FlatEditor } from './studio/DesignStudio';
-import { defaultSpec, storableSpec, type DesignSpec, type UserImage } from './studio/designSpec';
+import { defaultSpec, PRINT_AREAS, renderDesign, storableSpec, type DesignSpec, type UserImage } from './studio/designSpec';
+import type { PreviewKind } from '../content/shop-catalog';
+import { money, TEST_PRICES } from '../content/shop-pricing';
+import { addToBag, bagCount, bagItem, updateBagItem, useBag, type BagItem } from './shop/bag';
 import { PATTERNS, patternById } from './studio/patterns';
 import { STICKERS } from './studio/stickers';
 
@@ -28,6 +31,21 @@ function savedSpec(id: string): DesignSpec {
   }
 }
 
+// A small picture of the design for the bag and order summary.
+function designThumb(kind: PreviewKind, spec: DesignSpec) {
+  const area = PRINT_AREAS[kind];
+  const canvas = document.createElement('canvas');
+  const scale = 240 / Math.max(area.w, area.h);
+  canvas.width = Math.round(area.w * scale);
+  canvas.height = Math.round(area.h * scale);
+  renderDesign(canvas, spec);
+  try { return canvas.toDataURL('image/jpeg', 0.8); } catch { return undefined; }
+}
+
+const usesOwnImages = (spec: DesignSpec) => spec.background.type === 'image'
+  || (spec.background.type === 'build' && spec.background.motif.kind === 'image')
+  || spec.items.some((item) => item.type === 'image');
+
 function describe(spec: DesignSpec) {
   const bg = spec.background;
   const base = bg.type === 'pattern' ? `the ${patternById(bg.id).name} pattern` : bg.type === 'build' ? 'a pattern you built' : 'your image';
@@ -38,13 +56,25 @@ function describe(spec: DesignSpec) {
 
 type Props = { product: Product & { details: ProductDetails }; onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void };
 
-// A preview product page. Nothing can be bought yet: choices are shown so the page
-// can be reviewed, but there is no cart or checkout until samples, price and the
-// print partner are confirmed.
+// A preview product page with a test checkout (shop preview only). Prices are test prices
+// until samples, costs and the print partner are confirmed.
+// Opened from the bag as /shop/<id>?edit=<line>, it edits that bag item instead.
 export function ProductPage({ product, onNavigate }: Props) {
   const { details } = product;
-  const [choices, setChoices] = useState<Record<string, string>>(() =>
+  const [editing] = useState<BagItem | undefined>(() => {
+    const line = bagItem(new URLSearchParams(window.location.search).get('edit'));
+    return line?.productId === product.id ? line : undefined;
+  });
+  const [choices, setChoices] = useState<Record<string, string>>(() => editing ? { ...editing.choices } :
     Object.fromEntries(details.options.filter((option) => option.values.length > 1).map((option) => [option.name, option.values[0]])));
+  const price = TEST_PRICES[product.id];
+  const bag = useBag();
+  const [added, setAdded] = useState<BagItem | null>(null);
+  useEffect(() => {
+    if (!added) return;
+    const id = window.setTimeout(() => setAdded(null), 9000);
+    return () => window.clearTimeout(id);
+  }, [added]);
 
   useEffect(() => {
     const previous = document.title;
@@ -54,7 +84,7 @@ export function ProductPage({ product, onNavigate }: Props) {
 
   const [viewerFailed, setViewerFailed] = useState(false);
   const onViewerUnavailable = useCallback(() => setViewerFailed(true), []);
-  const [spec, setSpec] = useState<DesignSpec>(() => savedSpec(product.id));
+  const [spec, setSpec] = useState<DesignSpec>(() => editing?.spec || savedSpec(product.id));
   const [selected, setSelected] = useState<string | null>(null);
   const [images, setImages] = useState<UserImage[]>([]);
   const designable = Boolean(details.preview);
@@ -67,6 +97,27 @@ export function ProductPage({ product, onNavigate }: Props) {
     }, 400);
     return () => window.clearTimeout(id);
   }, [spec, designable, product.id]);
+
+  function bagLine(): Omit<BagItem, 'lineId'> {
+    const kind = details.preview;
+    // Only the choices shown on the page (the studio replaces the simple design and text choices).
+    const picked = Object.fromEntries(Object.entries(choices).filter(([name, value]) => value.trim() && options.some((option) => option.name === name)));
+    if (!kind) return { productId: product.id, choices: picked, quantity: editing?.quantity || 1 };
+    return {
+      productId: product.id, choices: picked, quantity: editing?.quantity || 1,
+      spec: storableSpec(spec), usesOwnImages: usesOwnImages(spec), designNote: describe(spec).replace(/^the /, '').replace(/^./, (c) => c.toUpperCase()).slice(0, 280), thumb: designThumb(kind, spec),
+    };
+  }
+
+  function onAdd() {
+    if (editing) {
+      updateBagItem(editing.lineId, bagLine());
+      history.pushState({ scrollY: 0 }, '', '/shop/bag');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+      return;
+    }
+    setAdded(addToBag(bagLine()));
+  }
 
   const showViewer = designable && !viewerFailed;
   const photo = product.image ? <img src={product.image} alt={product.imageAlt || ''} /> : <DesignSwatch />;
@@ -92,8 +143,8 @@ export function ProductPage({ product, onNavigate }: Props) {
         <p className="section-kicker">{product.category.toUpperCase()} · COMING {details.launch.toUpperCase()}</p>
         <h1 id="product-title">{product.name}</h1>
         <p className="product-summary">{details.summary}</p>
-        <p className="product-price">{details.plannedPrice ? <>Planned price <strong>{details.plannedPrice}</strong></> : 'Price to be set after samples'}</p>
-        <span className="product-status">{product.stage.toUpperCase()} · NOT FOR SALE YET</span>
+        <p className="product-price">{price ? <><strong>{money(price)}</strong> <span className="test-price">TEST PRICE</span></> : details.plannedPrice ? <>Planned price <strong>{details.plannedPrice}</strong></> : 'Price to be set after samples'}</p>
+        <span className="product-status">{product.stage.toUpperCase()} · TEST CHECKOUT ONLY</span>
 
         {options.map((option) => <fieldset key={option.name} className="product-option">
           <legend>{option.name}{choices[option.name] ? <span>: {choices[option.name]}</span> : null}</legend>
@@ -107,10 +158,22 @@ export function ProductPage({ product, onNavigate }: Props) {
 
         {designable && details.preview && <DesignStudio kind={details.preview} spec={spec} onChange={setSpec} selected={selected} onSelect={setSelected} images={images} onImagesChange={setImages} />}
 
-        <button className="product-buy" type="button" disabled>Add to cart · opens {details.launch}</button>
+        {price
+          ? <button className="product-buy" type="button" onClick={onAdd}>{editing ? 'Update Bag' : 'Add to Bag'}</button>
+          : <button className="product-buy" type="button" disabled>Add to Bag · opens {details.launch}</button>}
+        {editing && <p className="product-editing-note">Editing an item in your bag. <a href="/shop/bag" onClick={onNavigate}>Back to bag</a></p>}
         <NewsletterSignup variant="inline" />
       </div>
     </div>
+
+    {added && <div className="bag-added" role="status" aria-live="polite">
+      <div className="bag-added-head"><span>✓ Added to Bag</span><button type="button" onClick={() => setAdded(null)} aria-label="Close">×</button></div>
+      <div className="bag-added-item">
+        {added.thumb ? <img src={added.thumb} alt="" /> : product.image ? <img src={product.image} alt="" /> : <span className="bag-thumb-blank" />}
+        <div><strong>{product.name}</strong>{Object.entries(added.choices).map(([name, value]) => <span key={name}>{name}: {value}</span>)}<span>{money(price)}</span></div>
+      </div>
+      <div className="bag-added-actions"><a href="/shop/bag" onClick={onNavigate}>View Bag ({bagCount(bag)})</a><a className="primary" href="/shop/checkout" onClick={onNavigate}>Checkout</a></div>
+    </div>}
 
     <div className="product-details">
       <section><h2>Details</h2><dl>{details.specs.map((spec) => <div key={spec.label}><dt>{spec.label}</dt><dd className={spec.value.startsWith('To confirm') ? 'to-confirm' : ''}>{spec.value}</dd></div>)}</dl></section>

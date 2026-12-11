@@ -124,3 +124,24 @@
 .product-layout > * { min-width: 0; }
 @media (max-width: 800px) { .product-layout { grid-template-columns: minmax(0, 1fr); } }
 .product-page-loading { min-height: 60vh; display: grid; place-items: center; color: #8b9486; font: 12px 'DM Mono', monospace; }
+
+/* Bag link in the header and the "Added to Bag" note (shop preview only) */
+.bag-link { position: relative; display: inline-flex; align-items: center; }
+.bag-link svg { width: 22px; height: 22px; }
+.bag-link span { position: absolute; top: -6px; right: -9px; min-width: 17px; height: 17px; padding: 0 4px; box-sizing: border-box; border-radius: 999px; background: #26332a; color: #fff; font: 500 10px/17px 'DM Sans', sans-serif; text-align: center; }
+.test-price { margin-left: 8px; padding: 3px 7px; background: #f4efe1; color: #8a7a4e; font: 10px 'DM Mono', monospace; letter-spacing: .6px; vertical-align: middle; }
+.product-editing-note { font-size: 13px; color: #69736a; text-align: center; }
+.product-editing-note a { color: #526b49; }
+.bag-added { position: fixed; top: 96px; right: 24px; z-index: 40; width: 330px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 18px; background: #fff; border-radius: 14px; box-shadow: 0 18px 50px rgba(38, 51, 42, .2); animation: bag-added-in .25s ease-out; }
+.bag-added-head { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #3f6b39; }
+.bag-added-head button { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: #69736a; }
+.bag-added-item { display: grid; grid-template-columns: 72px 1fr; gap: 14px; margin: 14px 0; }
+.bag-added-item img, .bag-added-item .bag-thumb-blank { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; background: #efe9dc; display: block; }
+.bag-added-item div { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #69736a; }
+.bag-added-item strong { color: #26332a; font-weight: 500; }
+.bag-added-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bag-added-actions a { padding: 12px; border: 1px solid #cfd4c3; border-radius: 999px; text-align: center; font-size: 14px; color: #26332a; text-decoration: none; }
+.bag-added-actions a.primary { background: #26332a; border-color: #26332a; color: #fff; }
+@keyframes bag-added-in { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .bag-added { animation: none; } }
+@media (max-width: 600px) { .bag-added { top: 76px; right: 16px; left: 16px; width: auto; } .bag-link svg { width: 18px; height: 18px; } }
