@@ -4,6 +4,7 @@ import recipes from 'virtual:sjt-recipes';
 import { WELLNESS_GOALS, amountText, recipePath, type Recipe } from '../content/recipe-schema';
 import { RecipeNotFound, RecipePage } from './RecipePage';
 import { AdvertisePage } from './AdvertisePage';
+import { NewsletterSignup } from './NewsletterSignup';
 import { icons } from './icons';
 import { socialProfiles } from './siteConfig';
 
@@ -192,6 +193,8 @@ function App() {
       </article>)}</div> : <div className="empty-results"><span>Nothing in this collection yet.</span><button onClick={() => { setQuery(''); setShowSaved(false); setCategory('Everything'); setGoal('All goals'); setRecipePage(1); }}>Show all recipes</button></div>}
       {visibleRecipes.length > RECIPE_PAGE_SIZE && <nav className="recipe-pagination" aria-label="Recipe pages"><button disabled={recipePage === 1} onClick={() => { setRecipePage((current) => Math.max(1, current - 1)); document.getElementById('recipes')?.scrollIntoView({ behavior: 'smooth' }); }}>← Previous</button><span>PAGE {recipePage} OF {recipePageCount} · SHOWING {(recipePage - 1) * RECIPE_PAGE_SIZE + 1}–{Math.min(recipePage * RECIPE_PAGE_SIZE, visibleRecipes.length)} OF {visibleRecipes.length}</span><button disabled={recipePage === recipePageCount} onClick={() => { setRecipePage((current) => Math.min(recipePageCount, current + 1)); document.getElementById('recipes')?.scrollIntoView({ behavior: 'smooth' }); }}>Next →</button></nav>}
     </section>
+
+    <NewsletterSignup />
 
     <section className="notebook-band" id="note"><div className="notebook-index">A NOTE FROM THE KITCHEN<br />NO. 001</div><p>It doesn’t need to be complicated<br />to be <em>worth making.</em></p><span>Keep the good bits. Leave the rest.</span></section>
     </>}

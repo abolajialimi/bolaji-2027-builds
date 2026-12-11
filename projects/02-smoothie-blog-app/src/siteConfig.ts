@@ -15,6 +15,21 @@ export const site = {
   advertEmail: emailAddress(import.meta.env.VITE_SJT_ADVERT_EMAIL),
 };
 
+// Email signup. Each service expects the reader's email under a different field name.
+const NEWSLETTER_FIELDS = { kit: 'email_address', buttondown: 'email', mailchimp: 'EMAIL' } as const;
+export type NewsletterProvider = keyof typeof NEWSLETTER_FIELDS;
+
+function newsletterSettings() {
+  const provider = import.meta.env.VITE_SJT_NEWSLETTER_PROVIDER?.trim().toLowerCase();
+  const raw = import.meta.env.VITE_SJT_NEWSLETTER_FORM_URL?.trim();
+  // https only, except a local test address during development.
+  const url = raw && (/^https:\/\/\S+$/.test(raw) || (import.meta.env.DEV && /^http:\/\/localhost[:/]\S*$/.test(raw))) ? raw : undefined;
+  if (!url || !provider || !(provider in NEWSLETTER_FIELDS)) return undefined;
+  return { provider: provider as NewsletterProvider, formUrl: url, emailField: NEWSLETTER_FIELDS[provider as NewsletterProvider] };
+}
+
+export const newsletter = newsletterSettings();
+
 // Footer follow links, in the order they appear. Unset ones are left out.
 export const socialProfiles = ([
   { network: 'tiktok', name: 'TikTok', url: httpsUrl(import.meta.env.VITE_SJT_TIKTOK_URL) },

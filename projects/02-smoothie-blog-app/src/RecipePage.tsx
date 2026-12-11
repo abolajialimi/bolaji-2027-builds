@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import { amountText, type Recipe } from '../content/recipe-schema';
 import { ShareDialog } from './ShareDialog';
+import { NewsletterSignup } from './NewsletterSignup';
 
 type Props = {
   recipe: Recipe;
@@ -54,6 +55,7 @@ export function RecipePage({ recipe, isSaved, onToggleSave, onAddToList, onNavig
         <h2>A gentle caution</h2><p>{recipe.caution}</p>
         <p className="nutrition-disclaimer">Calories are rough estimates, not lab analysis. Check ingredient labels and confirm nutrition values before publishing or relying on them for dietary needs.</p>
       </section>
+      <NewsletterSignup variant="inline" />
     </div>
     {sharing && <ShareDialog recipe={recipe} onClose={closeShare} />}
   </article>;

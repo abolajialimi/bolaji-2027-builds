@@ -10,7 +10,9 @@ Content rule: every recipe tells its health story — organic ingredients, quali
 - [x] Every recipe has its own page at `/blog/<name>` with search and link-preview tags built in; set `SJT_SITE_URL` once the domain is picked to add the sitemap
 - [ ] Publish first 4 posts from existing morning-smoothie recipes (use CONTENT-TEMPLATE.md — story-first format, Post #1 Beet Power already drafted, first 12 mapped)
 - [ ] Weekly cadence: 1 post/week (smoothie / juice / infused tea rotation)
-- [ ] Email list signup from day one
+- [x] Email list signup built: an optional box on the blog and each recipe page (no popup, no sign-in needed to read). Live once `VITE_SJT_NEWSLETTER_*` points at the chosen email service
+- [ ] Choose the email service (Kit recommended) and set the signup form address
+- [ ] **Pending:** social profiles. Footer icons for TikTok, YouTube, Pinterest, Facebook and Instagram are built; add each profile address (`VITE_SJT_*_URL`) when the accounts are ready
 - [ ] Affiliate links in posts (blenders, ingredients, containers)
 - **Milestone:** 12 posts live, email list growing
 

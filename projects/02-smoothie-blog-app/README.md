@@ -12,6 +12,18 @@ Each published recipe has its own address, `/blog/<name>`, where `<name>` is the
 
 The footer links to an `/advertise` page for brands (sponsored recipes, product features, nearby listings). Its enquiry form doesn't send anything itself: it opens an email to you, pre-filled with the brand's details, in the brand's own email app. Set `VITE_SJT_ADVERT_EMAIL` to receive enquiries; until then the page says enquiries open soon. Set `VITE_SJT_TIKTOK_URL`, `VITE_SJT_YOUTUBE_URL`, `VITE_SJT_PINTEREST_URL`, `VITE_SJT_FACEBOOK_URL` and `VITE_SJT_INSTAGRAM_URL` to show follow icons in the footer; each stays hidden until set.
 
+### Email signup
+
+An optional "One good recipe a week" box appears at the end of the blog page and of each recipe page. Reading never requires it: there is no popup and no sign-in. The form posts straight to your email service in a hidden frame, so the reader stays on the page, and the service sends its own confirmation email. SJT stores nothing.
+
+The box stays hidden until both settings are in `.env.local` (and in your host's settings when you deploy):
+
+- **Kit:** in Kit, create a form, open its embed code and copy the number from `app.kit.com/forms/<number>`. Set `VITE_SJT_NEWSLETTER_PROVIDER=kit` and `VITE_SJT_NEWSLETTER_FORM_URL=https://app.kit.com/forms/<number>/subscriptions`.
+- **Buttondown:** set `VITE_SJT_NEWSLETTER_PROVIDER=buttondown` and `VITE_SJT_NEWSLETTER_FORM_URL=https://buttondown.com/api/emails/embed-subscribe/<your-username>`.
+- **Mailchimp:** in Audience, then Signup forms, then Embedded forms, copy the address in the form's `action="..."`. Set `VITE_SJT_NEWSLETTER_PROVIDER=mailchimp` and paste that address as `VITE_SJT_NEWSLETTER_FORM_URL`.
+
+Restart the dev server, sign up with your own email once, and confirm the subscriber appears in the service.
+
 Q2 work adds a location-permission-based Mapbox nearby map and a downloadable guide sampler. If Mapbox is not configured or unavailable, users can continue in Google Maps or Apple Maps. Place results are displayed transiently and not saved. Mapbox Search Box currently documents POI coverage for the US, Canada, and Europe; verify the launch market before relying on its results elsewhere. The paid guide checkout stays disabled until Stripe checkout and secure delivery are configured.
 
 To configure the map, copy `.env.example` to `.env.local` in this workspace and add a Mapbox public token restricted to your local and production SJT domains. Never put a secret token in a `VITE_*` variable. For the guide, add `VITE_SJT_GUIDE_CHECKOUT_URL` using a `https://buy.stripe.com/...` Payment Link. This URL is public client configuration, not a secret key. Configure Stripe post-payment delivery to a secure fulfillment endpoint before enabling paid sales; the current frontend only gates the checkout link and does not fulfill paid downloads.
