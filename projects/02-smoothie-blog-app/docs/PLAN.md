@@ -43,6 +43,7 @@ Goal: first revenue.
 Goal: products people can hold.
 - [ ] App: recipe library by goal, weekly prep plans, shopping lists
 - [x] Preview product pages for the tumbler and mug at `/shop/cup` and `/shop/mug` (planned price, design choices, specs, care, a "before it goes on sale" list). Edit them in `content/shop-catalog.ts`; preview only, nothing can be bought
+- [x] Pantry line in the Shop preview: infused tea blends, the smoothie set and chia seeds at `/shop/infused-tea`, `/shop/smoothie-set`, `/shop/chia`. Still to decide: the food partner (holds stock and ships), food labelling and safety rules, set contents, prices
 - [ ] Cup store: Printful/Printify account, order samples (~$75–90), photograph them
 - [ ] 3D customizer MVP: wrap design + name/text + blank color, exports vendor print file
 - [ ] Stripe checkout (guest + customer login) + vendor API order flow (serverless backend)

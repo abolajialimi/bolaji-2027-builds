@@ -144,7 +144,7 @@ One design, many products: a single artwork can sell on a cup, coaster, apron, p
 - **Fruit smoothie art** — ties store to blog
 - **Faith designs** — Psalms and verses
 - **Customer's own photos** — upload + personalize
-- **Infused tea** — content line (recipes) and design theme; later, infused-tea products via affiliate/wholesale partner (zero-inventory rule still applies)
+- **Infused tea** — a **product**, not a print design (Bolaji, Dec 10, 2026): infused tea blends sold in the Shop's Pantry line alongside a smoothie set and chia, through a partner who holds the stock (zero-inventory rule still applies). Still a content line (recipes)
 
 ## Hard-copy recipe book — I am the author (Bolaji, Dec 10, 2026)
 A physical recipe book for smoothie, juice & organic tea, carrying the same artwork/design family as the store collections. I am the author.

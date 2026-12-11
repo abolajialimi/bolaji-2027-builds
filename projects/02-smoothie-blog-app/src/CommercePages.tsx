@@ -4,11 +4,11 @@ import { productPath, products, type ShopCategory as ProductCategory } from '../
 type ShopCategory = 'Everything' | ProductCategory;
 
 
-const categories: ShopCategory[] = ['Everything', 'Drinkware', 'Paper', 'Art'];
+const categories: ShopCategory[] = ['Everything', 'Drinkware', 'Pantry', 'Paper', 'Art'];
 const pageSize = 12;
 
 export function ShopLocked() {
-  return <section className="shop-locked"><p className="section-kicker">SJT MARKET · NOT OPEN YET</p><h1>A good thing<br /><em>takes its time.</em></h1><p>We’re preparing the first SJT collection and checking production samples before anything is offered.</p><div className="shop-lock-rule"><span>COMING IN PHASES</span><strong>Drinkware · recipe book · artwork</strong></div><div className="shop-lock-links"><a href="/blog">Back to the journal ↗</a><a href="/nearby">Find a good sip nearby ↗</a></div></section>;
+  return <section className="shop-locked"><p className="section-kicker">SJT MARKET · NOT OPEN YET</p><h1>A good thing<br /><em>takes its time.</em></h1><p>We’re preparing the first SJT collection and checking production samples before anything is offered.</p><div className="shop-lock-rule"><span>COMING IN PHASES</span><strong>Drinkware · tea &amp; pantry · recipe book · artwork</strong></div><div className="shop-lock-links"><a href="/blog">Back to the journal ↗</a><a href="/nearby">Find a good sip nearby ↗</a></div></section>;
 }
 
 export function ShopPreview({
