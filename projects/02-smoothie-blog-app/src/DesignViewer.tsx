@@ -6,7 +6,7 @@ import type { PreviewKind } from '../content/shop-catalog';
 
 type Props = { kind: PreviewKind; spec: DesignSpec; description: string; blankColour?: string; onUnavailable: () => void };
 
-const LABELS: Record<PreviewKind, string> = { tumbler: 'tumbler', 'insulated-cup': 'insulated steel cup', canvas: 'canvas print', book: 'recipe book', mug: 'mug', coasters: 'coaster set', 'recipe-deck': 'recipe deck', apron: 'apron', tshirt: 'T-shirt' };
+const LABELS: Record<PreviewKind, string> = { tumbler: 'tumbler', 'insulated-cup': 'insulated steel cup', 'plastic-cup': 'insulated plastic cup', 'cutting-board': 'cutting board', canvas: 'canvas print', book: 'recipe book', mug: 'mug', coasters: 'coaster set', 'recipe-deck': 'recipe deck', apron: 'apron', tshirt: 'T-shirt' };
 
 // Preview colours for blank choices such as "Shirt colour".
 export const BLANK_COLOURS: Record<string, string> = { White: '#f7f6f2', Cream: '#efe4cc', Sage: '#9fae93', Black: '#23262a' };
@@ -89,6 +89,31 @@ function buildModel(kind: PreviewKind, group: THREE.Group, printed: THREE.MeshSt
     mesh(new THREE.BoxGeometry(w, h, d), [edge, spine, edge, edge, printed, back]);
     printed.roughness = isBook ? 0.5 : 0.85;
     return { canvas, camera: isBook ? [0, 0.3, 9.5] : [0, 0.2, 10.5], target: [0, 0, 0], polar: [0.38, 0.6], spin: 'sway', overlay: isBook ? bookTitle : undefined };
+  }
+
+  if (kind === 'plastic-cup') {
+    // Double-wall plastic cup: the print sits between a clear outer wall and the inner cup,
+    // with a coloured screw lid and a thick reusable straw.
+    printed.roughness = 0.5;
+    const height = 2.7;
+    mesh(new THREE.CylinderGeometry(0.84, 0.68, height - 0.3, 128, 1, true, Math.PI), printed, 0.05);
+    const clear = new THREE.MeshStandardMaterial({ color: '#f4f8f7', roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false });
+    mesh(new THREE.CylinderGeometry(0.89, 0.72, height, 128, 1, true), clear, 0.05);
+    mesh(new THREE.CylinderGeometry(0.72, 0.7, 0.14, 96), new THREE.MeshStandardMaterial({ color: '#e9efee', roughness: 0.1, transparent: true, opacity: 0.6 }), -1.27);
+    mesh(new THREE.CylinderGeometry(0.88, 0.92, 0.3, 96), matte('#5f7a63', 0.45), 1.55);
+    mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.3, 24), new THREE.MeshStandardMaterial({ color: '#a9c3ae', roughness: 0.2, transparent: true, opacity: 0.85 }), 2.2).position.x = 0.22;
+    return { canvas, camera: [0, 0.6, 8.6], target: [0, 0.25, 0], polar: [0.3, 0.62], spin: 'orbit' };
+  }
+
+  if (kind === 'cutting-board') {
+    // A rectangular board lying on the counter, printed across the top, on four small feet.
+    printed.roughness = 0.18;
+    const edge = matte('#dfe5e1', 0.2);
+    const board = mesh(new THREE.BoxGeometry(3.4, 0.1, 2.43), [edge, edge, printed, edge, edge, edge]);
+    board.position.y = 0.08;
+    const foot = matte('#2d332f', 0.8);
+    [[-1.5, -1.0], [1.5, -1.0], [-1.5, 1.0], [1.5, 1.0]].forEach(([x, z]) => { mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 24), foot, 0).position.set(x, 0, z); });
+    return { canvas, camera: [0, 4.4, 5.4], target: [0, 0, 0.1], polar: [0.14, 0.4], spin: 'sway' };
   }
 
   if (kind === 'mug') {
@@ -254,14 +279,15 @@ export async function renderStill(kind: PreviewKind, spec: DesignSpec, width: nu
 
 // Run in the browser console on the dev server (npm run dev) after changing a model:
 //   (await import('/src/DesignViewer.tsx')).saveProductStills()
-// It saves public/shop/<product>.webp for every product with a 3D preview.
-export async function saveProductStills() {
+// It saves public/shop/<product>.webp for every product with a 3D preview, or only the
+// products named, for example saveProductStills(['mug']).
+export async function saveProductStills(only?: string[]) {
   const { products } = await import('../content/shop-catalog');
   const { defaultSpec } = await import('./studio/designSpec');
   const saved: string[] = [];
   for (const product of products) {
     const kind = product.details?.preview;
-    if (!kind) continue;
+    if (!kind || (only && !only.includes(product.id))) continue;
     const image = await renderStill(kind, defaultSpec(), 1120, 1000);
     const response = await fetch('/__dev/product-still', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: product.id, image }) });
     saved.push(`${product.id}: ${response.ok ? 'saved' : `failed (${response.status})`}`);

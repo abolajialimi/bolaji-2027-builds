@@ -15,6 +15,8 @@ export const MAX_LINES = 20;
 export const TEST_PRICES: Record<string, number> = {
   cup: 4200,
   'insulated-cup': 3800,
+  'plastic-cup': 2600,
+  'cutting-board': 3600,
   mug: 2200,
   coasters: 2800,
   'recipe-book': 2400,

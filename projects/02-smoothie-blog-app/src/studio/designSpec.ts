@@ -9,6 +9,8 @@ import { stickerById } from './stickers';
 export const PRINT_AREAS: Record<PreviewKind, { w: number; h: number; text: { x: number; y: number; size: number }; note: string }> = {
   tumbler: { w: 2048, h: 1182, text: { x: 0.5, y: 0.5, size: 0.14 }, note: 'Wraps all the way round. The middle is the front; the left and right edges meet at the back.' },
   'insulated-cup': { w: 2048, h: 1182, text: { x: 0.5, y: 0.5, size: 0.14 }, note: 'Wraps all the way round. The middle is the front; the left and right edges meet at the back.' },
+  'plastic-cup': { w: 2048, h: 1060, text: { x: 0.5, y: 0.5, size: 0.14 }, note: 'Sits between the clear walls, all the way round. The middle is the front; the edges meet at the back.' },
+  'cutting-board': { w: 1540, h: 1100, text: { x: 0.5, y: 0.88, size: 0.07 }, note: 'The top of the board, edge to edge. A name goes along the bottom by default.' },
   mug: { w: 2048, h: 684, text: { x: 0.5, y: 0.5, size: 0.16 }, note: 'Wraps round the mug. The middle is the front; the handle is on the right.' },
   coasters: { w: 1024, h: 1024, text: { x: 0.5, y: 0.8, size: 0.09 }, note: 'The top of each coaster. All four use the same design.' },
   canvas: { w: 1200, h: 1500, text: { x: 0.5, y: 0.85, size: 0.06 }, note: 'The front of the canvas; the outer edge wraps round the frame.' },

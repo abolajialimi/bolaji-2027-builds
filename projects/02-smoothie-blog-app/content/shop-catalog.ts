@@ -8,7 +8,7 @@
 export type ShopCategory = 'Drinkware' | 'Kitchen' | 'Apparel' | 'Pantry' | 'Paper' | 'Art';
 
 // Products that get the 3D design preview on their page (src/DesignViewer.tsx).
-export type PreviewKind = 'tumbler' | 'insulated-cup' | 'mug' | 'coasters' | 'canvas' | 'book' | 'recipe-deck' | 'apron' | 'tshirt';
+export type PreviewKind = 'tumbler' | 'insulated-cup' | 'plastic-cup' | 'mug' | 'coasters' | 'canvas' | 'book' | 'recipe-deck' | 'apron' | 'tshirt' | 'cutting-board';
 
 // `text` makes the option a short text box (for a name) instead of buttons.
 export type ProductOption = { name: string; values: string[]; note?: string; text?: { maxLength: number; placeholder: string } };
@@ -106,6 +106,33 @@ const catalog: Product[] = [
       care: ['Care instructions to confirm with the supplier'],
       fulfilment: 'Decorated to order by a partner from insulated steel blanks, then shipped straight to you. Nothing is stocked at home.',
       toConfirm: ['Choose the blank supplier and decorating partner', 'Decide printed wrap or engraving', 'Order samples and photograph them', 'Set the price', 'Connect checkout and the partner'],
+    },
+  },
+  {
+    id: 'plastic-cup',
+    name: 'The insulated plastic cup',
+    category: 'Drinkware',
+    description: 'A light double-wall plastic cup with a lid and straw, for iced smoothies on the go.',
+    stage: 'Concept',
+    image: '/shop/plastic-cup.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The insulated plastic cup in the Ankara diamond pattern, as in the 3D preview',
+    details: {
+      launch: 'Q4 2027',
+      preview: 'plastic-cup',
+      summary: 'The lighter, lower-cost sibling of the steel cup: a double-wall plastic cup that keeps iced smoothies and juices cold without sweating on the table. Your SJT design sits between the two clear walls, with room for a name, and it comes with a lid and a reusable straw.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS },
+        { name: 'Size', values: [], note: 'Sizes to confirm with the supplier (for example 16oz and 24oz).' },
+        { name: 'Name or short text', values: [], note: 'Optional. Shown on the front of the cup.', text: { maxLength: 14, placeholder: 'e.g. Bolaji' } },
+      ],
+      specs: [
+        { label: 'Body', value: 'Double-wall plastic; material and BPA-free rating to confirm with sample' },
+        { label: 'Lid and straw', value: 'Screw lid with a reusable straw; to confirm with sample' },
+        { label: 'Decoration', value: 'Printed design between the walls or a printed wrap, to decide' },
+      ],
+      care: ['Care instructions to confirm with the supplier (hand-wash or top rack, hot drinks or cold only)'],
+      fulfilment: 'Printed to order by a partner from plastic cup blanks, then shipped straight to you. Nothing is stocked at home.',
+      toConfirm: ['Choose the blank supplier and print partner', 'Confirm material, BPA-free rating and whether it is for cold drinks only', 'Order samples and photograph them', 'Set the price', 'Connect checkout and the partner'],
     },
   },
   {
@@ -230,6 +257,33 @@ const catalog: Product[] = [
       care: ['Care instructions to confirm with the vendor'],
       fulfilment: 'Printed to order by our print partner and shipped straight to you. Shipping cost to confirm.',
       toConfirm: ['Order a sample and photograph it', 'Confirm size, material and print method with the print partner', 'Set the price', 'Connect checkout and the print partner'],
+    },
+  },
+  {
+    id: 'cutting-board',
+    name: 'The prep cutting board',
+    category: 'Kitchen',
+    description: 'A printed cutting board for chopping fruit, then serving it at the table.',
+    stage: 'Concept',
+    image: '/shop/cutting-board.webp',   // still of the 3D preview (see saveProductStills in src/DesignViewer.tsx)
+    imageAlt: 'The cutting board in the Ankara diamond pattern, as in the 3D preview',
+    details: {
+      launch: 'Q4 2027',
+      preview: 'cutting-board',
+      summary: 'A cutting board for the smoothie and juice prep, carrying the same SJT designs as the cups and coasters, so it can go from chopping fruit to serving it. Part of the confirmed home collection, with room for a name or a short line.',
+      options: [
+        { name: 'Design', values: DESIGN_COLLECTIONS },
+        { name: 'Size', values: [], note: 'Sizes to confirm with the print partner.' },
+        { name: 'Name or short text', values: [], note: 'Optional. Shown along the bottom edge.', text: { maxLength: 20, placeholder: 'e.g. The Alimi kitchen' } },
+      ],
+      specs: [
+        { label: 'Material', value: 'Printed tempered glass or printed wood, to decide with the print partner' },
+        { label: 'Print', value: 'Full design across the top' },
+        { label: 'Feet', value: 'Non-slip feet; to confirm with sample' },
+      ],
+      care: ['Care instructions to confirm with the vendor (hand-wash, dishwasher and knife use on the printed side)'],
+      fulfilment: 'Printed to order by our print partner and shipped straight to you. Shipping cost to confirm.',
+      toConfirm: ['Choose glass or wood and the print partner', 'Order a sample, test it with knives and photograph it', 'Confirm size and care', 'Set the price', 'Connect checkout and the print partner'],
     },
   },
   {
