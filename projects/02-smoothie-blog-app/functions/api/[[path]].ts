@@ -8,5 +8,5 @@
 import { handleApi, type ApiEnv } from '../../server/api';
 
 export async function onRequest({ request, env }: { request: Request; env: ApiEnv }) {
-  return handleApi(request, { ...env, SJT_DEV_LOGIN_LINKS: undefined });
+  return handleApi(request, { ...env, SJT_DEV_LOGIN_LINKS: undefined, SJT_PRACTICE_ORDERS: undefined });
 }

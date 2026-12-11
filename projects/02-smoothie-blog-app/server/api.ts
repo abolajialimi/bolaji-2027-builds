@@ -19,6 +19,7 @@ import {
 export type ApiEnv = CheckoutEnv & EmailEnv & {
   SJT_ADMIN_EMAILS?: string;
   SJT_DEV_LOGIN_LINKS?: string; // 'true' only in `npm run dev`: shows sign-in links on the page
+  SJT_PRACTICE_ORDERS?: string; // 'true' only in `npm run dev`: saves practice orders (no payment)
 };
 
 type Ctx = { request: Request; url: URL; env: ApiEnv; store?: Store };
@@ -95,7 +96,9 @@ export async function handleApi(request: Request, env: ApiEnv, store?: Store): P
   if (method !== 'GET' && method !== 'HEAD') {
     const origin = request.headers.get('origin');
     if (origin && origin !== url.origin) return fail(403, 'Not allowed.');
-    if (!(request.headers.get('content-type') || '').includes('application/json')) return fail(415, 'Send JSON.');
+    // Exactly application/json: "text/plain; x=application/json" can be sent cross-site without a check.
+    const type = (request.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+    if (type !== 'application/json') return fail(415, 'Send JSON.');
   }
 
   try {
@@ -152,18 +155,21 @@ function orderFrom(checked: NonNullable<Exclude<ReturnType<typeof checkOrder>, {
   };
 }
 
-async function saveOrder(store: Store, order: Order) {
+async function saveOrder(store: Store, order: Order, signedInAs?: string) {
   await store.put('orders', order.number, order);
   const existing = await store.get<Customer>('customers', order.email);
-  // The first order's delivery address becomes the saved address, ready for next time.
+  // The first order's delivery address becomes the saved address, ready for next time, but
+  // only when the buyer is signed in as that email: anyone can type an email at checkout.
   const { email: _email, ...address } = order.delivery;
+  const keepAddress = signedInAs === order.email && !(existing?.address?.line1 && existing.address.firstName);
   await upsertCustomer(store, order.email, {
     name: existing?.name || `${order.delivery.firstName} ${order.delivery.lastName}`,
-    address: existing?.address?.line1 && existing.address.firstName ? existing.address : address,
+    ...(keepAddress ? { address } : {}),
   });
 }
 
-async function paymentIntent({ request, env, store }: Ctx) {
+async function paymentIntent(ctx: Ctx) {
+  const { request, env, store } = ctx;
   const mode = stripeMode(env);
   if (mode === 'none') return fail(503, 'Payments aren’t connected yet.', 'not-configured');
   if (mode === 'live-refused') return fail(503, 'A live Stripe key is set but live payments aren’t switched on.', 'live-refused');
@@ -177,7 +183,7 @@ async function paymentIntent({ request, env, store }: Ctx) {
   }
   const payment = await createStripePayment(env, checked, input.lines.map((line) => line.note));
   if ('error' in payment) return fail(502, payment.error!);
-  if (store) await saveOrder(store, { ...orderFrom(checked, input, 'awaiting-payment'), paymentId: payment.id, testMode: mode === 'test' });
+  if (store) await saveOrder(store, { ...orderFrom(checked, input, 'awaiting-payment'), paymentId: payment.id, testMode: mode === 'test' }, await currentEmail(ctx));
   return json({ clientSecret: payment.clientSecret, order: checked.order, testMode: mode === 'test' });
 }
 
@@ -196,8 +202,12 @@ async function confirmPayment({ request, env, store }: Ctx) {
   return json({ status: stripeStatus === 'processing' ? 'processing' : 'awaiting-payment' });
 }
 
-// Lets the whole flow be tried before Stripe is connected. Refused once a Stripe key is set.
-async function practiceOrder({ request, env, store }: Ctx) {
+// Lets the whole flow be tried on the dev server before Stripe is connected. Never saved on the
+// live site (the checkout then keeps the practice order on the device only), and refused once
+// a Stripe key is set, so nobody can record an unpaid "paid" order.
+async function practiceOrder(ctx: Ctx) {
+  const { request, env, store } = ctx;
+  if (env.SJT_PRACTICE_ORDERS !== 'true') return fail(404, 'Practice orders are only saved on the dev server.');
   if (stripeMode(env) !== 'none') return fail(403, 'Payments are connected, so practice orders are off.');
   const input = await body<CheckoutRequest>(request);
   if (!input) return fail(400, 'Something went wrong. Please try again.');
@@ -205,7 +215,7 @@ async function practiceOrder({ request, env, store }: Ctx) {
   if ('error' in checked) return fail(400, checked.error);
   if (store) {
     if (await store.get<Order>('orders', checked.orderNumber)) return fail(409, 'This order has already been placed.');
-    await saveOrder(store, { ...orderFrom(checked, input, 'paid'), practice: true });
+    await saveOrder(store, { ...orderFrom(checked, input, 'paid'), practice: true }, await currentEmail(ctx));
   }
   return json({ ok: true, order: checked.order });
 }
@@ -352,6 +362,7 @@ const ORDER_FLOW: OrderStatus[] = ['paid', 'in-production', 'shipped', 'delivere
 async function admin(ctx: Ctx, route: string, method: string) {
   const store = ctx.store!;
   const [section, id] = route.split('/');
+  if (id !== undefined && !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return fail(404, 'Not found.');
 
   if (section === 'overview' && method === 'GET') {
     const [orders, customers, messages, traffic] = await Promise.all([

@@ -80,5 +80,7 @@ Recipe files are in `content/recipes/`. How to edit them: `content/README.md`.
       `/help/returns`) and the new privacy sections on orders, messages and page counting
 - [ ] Hosted database, email service (Resend) and your admin email on the server
       (`docs/ACCOUNTS-AND-ADMIN.md`)
+- [ ] Clear the shop's launch blockers in `docs/SHOP-VALIDATION.md` (Stripe webhook, rate limits,
+      a server switch for the shop) and repeat its permission check
 - [ ] Leave the Stripe keys (`VITE_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`) **unset** on the
       live site until the shop launches (see `docs/CHECKOUT.md`)

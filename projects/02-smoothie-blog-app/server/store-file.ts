@@ -21,8 +21,9 @@ export function fileStore(path: string): Store {
   };
   return {
     kind: 'Local file (.data/sjt-dev.json)',
-    async get<T>(collection: string, id: string) { return load()[collection]?.[id] as T | undefined; },
-    async put<T>(collection: string, id: string, value: T) { const all = load(); (all[collection] ??= {})[id] = value; save(); },
+    // Own keys only, so an id like "__proto__" can't reach built-in object properties.
+    async get<T>(collection: string, id: string) { const items = load()[collection]; return (items && Object.prototype.hasOwnProperty.call(items, id) ? items[id] : undefined) as T | undefined; },
+    async put<T>(collection: string, id: string, value: T) { if (id === '__proto__') throw new Error('Bad id'); const all = load(); (all[collection] ??= {})[id] = value; save(); },
     async remove(collection: string, id: string) { const all = load(); if (all[collection]) { delete all[collection][id]; save(); } },
     async list<T>(collection: string) { return Object.values(load()[collection] || {}) as T[]; },
   };
