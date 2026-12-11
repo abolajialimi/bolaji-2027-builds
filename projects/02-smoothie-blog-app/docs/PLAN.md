@@ -23,7 +23,7 @@ Goal: first revenue.
 - [ ] Configure Stripe checkout and secure automatic download delivery; the app currently exposes a gated checkout slot only
 - [x] Implement the nearby spots map/list with smoothie/juice/tea filters, radius, provider-reported open status, place details, and directions fallback links
 - [ ] Create separate Mapbox public tokens for development and production; allow only `localhost:<dev-port>` and the deployed SJT domain, with public map/search read access only
-- [ ] Copy `.env.example` to `.env.local`, set `VITE_MAPBOX_ACCESS_TOKEN`, restart Vite, and verify from the allowed `localhost` origin (not `127.0.0.1`)
+- [x] Copy `.env.example` to `.env.local`, set `VITE_MAPBOX_ACCESS_TOKEN`, restart Vite, and verify from the allowed `localhost` origin (not `127.0.0.1`). Verified Dec 10, 2026: map and place search work locally (tested with a Manhattan location). The token is not URL-restricted yet
 - [ ] Confirm the first launch country is covered by Mapbox Search Box POI data; if not, select a hosted provider with local coverage or curate SJT-owned venue listings
 - [ ] Do not use the public Overpass endpoint as a production fallback; Leaflet is a renderer, not a place-search service. Consider a hosted OSM provider or self-hosting only if operations are budgeted
 - [ ] Test the fallback for missing/invalid token, denied location, provider timeout, empty results, and Mapbox basemap failure; ensure Google Maps and Apple Maps handoff links still work
