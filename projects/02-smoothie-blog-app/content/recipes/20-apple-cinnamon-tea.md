@@ -8,8 +8,8 @@ time: 12
 servings: 2
 calories: ~5-25
 frequency: Enjoy occasionally; black tea contains caffeine.
-image: https://images.unsplash.com/photo-1556679343-c7306c1976bc?auto=format&fit=crop&w=1000&q=85
-imageAlt: A cup of tea served with a warm drink
+image: https://images.unsplash.com/photo-1610450622827-195cb7308af8?auto=format&fit=crop&w=1000&q=85
+imageAlt: A pale tea in a glass mug beside cinnamon sticks
 ---
 
 ## The story

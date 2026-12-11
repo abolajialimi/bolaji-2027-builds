@@ -8,8 +8,8 @@ time: 5
 servings: 2
 calories: ~120-190
 frequency: Enjoy when you want a small, refreshing snack.
-image: https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=1000&q=85
-imageAlt: Fresh berries ready for a smoothie
+image: https://images.unsplash.com/photo-1579954115545-a95591f28bfc?auto=format&fit=crop&w=1000&q=85
+imageAlt: A strawberry smoothie with fresh strawberries
 ---
 
 ## The story

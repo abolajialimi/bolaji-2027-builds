@@ -9,7 +9,7 @@ servings: 2
 calories: ~280-360
 frequency: A snack option; pair with other foods to meet your individual needs.
 image: https://images.unsplash.com/photo-1572490122747-3968b75cc699?auto=format&fit=crop&w=1000&q=85
-imageAlt: A chocolate smoothie in a glass
+imageAlt: A chocolate shake in a tall glass
 ---
 
 ## The story

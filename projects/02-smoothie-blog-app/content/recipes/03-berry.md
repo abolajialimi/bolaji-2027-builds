@@ -9,7 +9,7 @@ servings: 2
 calories: ~260-330
 frequency: A convenient snack; pair with a protein source if using it around training.
 image: https://images.unsplash.com/photo-1553530666-ba11a7da3888?auto=format&fit=crop&w=1000&q=85
-imageAlt: A berry smoothie topped with fresh fruit
+imageAlt: Berry smoothies topped with strawberries and blueberries
 ---
 
 ## The story

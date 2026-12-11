@@ -8,8 +8,8 @@ time: 8
 servings: 2
 calories: ~80-140
 frequency: Enjoy occasionally; include whole produce for fiber in your overall routine.
-image: https://images.unsplash.com/photo-1536935338788846bb9981813?auto=format&fit=crop&w=1000&q=85
-imageAlt: A chilled tropical juice with lime
+image: https://images.unsplash.com/photo-1607644536940-6c300b5784c5?auto=format&fit=crop&w=1000&q=85
+imageAlt: Pineapple juice in a glass with a pineapple wedge
 ---
 
 ## The story

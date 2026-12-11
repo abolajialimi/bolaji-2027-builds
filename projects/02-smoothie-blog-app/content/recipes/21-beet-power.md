@@ -8,8 +8,8 @@ time: 5
 servings: 1
 calories: ~150-180
 frequency: 3–4 mornings a week, rotated with the green blends.
-image: https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=1000&q=85
-imageAlt: Placeholder photo: a pale lime and mint drink in a tall glass
+image: https://images.unsplash.com/photo-1551040096-5f4aec6ca12b?auto=format&fit=crop&w=1000&q=85
+imageAlt: Placeholder photo: deep red drinks in jars with straws
 draft: true
 ---
 

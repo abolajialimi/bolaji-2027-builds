@@ -8,8 +8,8 @@ time: 7
 servings: 2
 calories: ~0-25
 frequency: Enjoy as an occasional or regular unsweetened drink if it suits you.
-image: https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1000&q=85
-imageAlt: A cup of freshly brewed tea
+image: https://images.unsplash.com/photo-1498481548071-4d439c62cd6e?auto=format&fit=crop&w=1000&q=85
+imageAlt: Fresh mint tea in a glass mug
 ---
 
 ## The story

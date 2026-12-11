@@ -8,8 +8,8 @@ time: 7
 servings: 2
 calories: ~150-210
 frequency: Occasionally as a snack or alongside a meal; not a meal replacement by default.
-image: https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=1000&q=85
-imageAlt: A green smoothie in a clear glass
+image: https://images.unsplash.com/photo-1610622929850-77f505c3ce5a?auto=format&fit=crop&w=1000&q=85
+imageAlt: Green smoothies in tall glasses
 ---
 
 ## The story

@@ -8,8 +8,8 @@ time: 10
 servings: 2
 calories: ~120-180
 frequency: Occasionally and in a modest portion; not as a substitute for clinical care.
-image: https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=1000&q=85
-imageAlt: A vivid fruit and vegetable drink
+image: https://images.unsplash.com/photo-1500291161618-747dee2ab16c?auto=format&fit=crop&w=1000&q=85
+imageAlt: A ruby red juice topped with mint
 ---
 
 ## The story

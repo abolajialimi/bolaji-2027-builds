@@ -9,7 +9,7 @@ servings: 2
 calories: ~220-300
 frequency: Enjoy as a breakfast drink or snack as it fits your day.
 image: https://images.unsplash.com/photo-1525385133512-2f3bdd039054?auto=format&fit=crop&w=1000&q=85
-imageAlt: A golden mango drink in a glass
+imageAlt: A golden mango smoothie in a glass
 ---
 
 ## The story

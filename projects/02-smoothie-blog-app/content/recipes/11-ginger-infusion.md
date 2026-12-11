@@ -8,8 +8,8 @@ time: 12
 servings: 2
 calories: ~0-25
 frequency: Sip occasionally as a warm drink; it is not a digestive remedy.
-image: https://images.unsplash.com/photo-1544787219-7f47ccb76574?auto=format&fit=crop&w=1000&q=85
-imageAlt: Warm tea in a ceramic cup
+image: https://images.unsplash.com/photo-1682530016867-6fcc63df0cfb?auto=format&fit=crop&w=1000&q=85
+imageAlt: Lemon and ginger tea in a glass cup
 ---
 
 ## The story

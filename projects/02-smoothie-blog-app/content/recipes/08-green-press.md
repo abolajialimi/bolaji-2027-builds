@@ -8,8 +8,8 @@ time: 8
 servings: 2
 calories: ~90-150
 frequency: Rotate with whole vegetables and meals; juice is not a digestive cleanse.
-image: https://images.unsplash.com/photo-1622597467836-f3285f2131b8?auto=format&fit=crop&w=1000&q=85
-imageAlt: A fresh green juice served chilled
+image: https://images.unsplash.com/photo-1622597468666-27cb9cae0e45?auto=format&fit=crop&w=1000&q=85
+imageAlt: Glasses of green juice beside green apples and spinach
 ---
 
 ## The story

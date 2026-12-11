@@ -8,8 +8,8 @@ time: 8
 servings: 2
 calories: ~180-240
 frequency: Rotate with other drinks; avoid treating it as a blood-pressure intervention.
-image: https://images.unsplash.com/photo-1556881286-fc6915169721?auto=format&fit=crop&w=1000&q=85
-imageAlt: A pink smoothie with fresh berries
+image: https://images.unsplash.com/photo-1582756269830-4bfb452a1667?auto=format&fit=crop&w=1000&q=85
+imageAlt: A deep red smoothie in a glass with a straw
 ---
 
 ## The story

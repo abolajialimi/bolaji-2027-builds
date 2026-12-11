@@ -9,7 +9,7 @@ servings: 2
 calories: ~190-240
 frequency: Enjoy as part of a varied breakfast routine.
 image: https://images.unsplash.com/photo-1505252585461-04db1eb84625?auto=format&fit=crop&w=1000&q=85
-imageAlt: Fresh fruit and a bright breakfast table
+imageAlt: Layered fruit smoothies in jars topped with fresh fruit
 ---
 
 ## The story
