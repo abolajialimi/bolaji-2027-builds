@@ -33,16 +33,31 @@ bolaji-2027-builds/
     │   ├── .env.example
     │   ├── index.html
     │   ├── package.json
+    │   ├── vite.config.ts            (loads recipes, builds per-recipe pages)
     │   ├── README.md
+    │   ├── PLAN.md
+    │   ├── content/
+    │   │   ├── README.md             (how to publish a recipe)
+    │   │   ├── recipe-schema.ts
+    │   │   ├── recipe-content.ts
+    │   │   ├── recipe-pages.ts
+    │   │   └── recipes/              (one Markdown file per post: 01-sunrise.md …)
     │   ├── src/
     │   │   ├── App.tsx
     │   │   ├── main.tsx
+    │   │   ├── RecipePage.tsx
+    │   │   ├── ShareDialog.tsx
+    │   │   ├── AdvertisePage.tsx
+    │   │   ├── CommercePages.tsx
     │   │   ├── NearbySpotsMapbox.tsx
-    │   │   ├── q2.css
-    │   │   └── style.css
-    │   ├── PLAN.md
+    │   │   ├── siteConfig.ts
+    │   │   ├── icons.tsx
+    │   │   └── *.css
     │   └── docs/
-    │       └── README.md
+    │       ├── README.md
+    │       ├── CONTENT-TEMPLATE.md
+    │       ├── IDEA.md
+    │       └── PLAN.md
     ├── 03-passport-photo/
     │   ├── index.html
     │   ├── package.json
