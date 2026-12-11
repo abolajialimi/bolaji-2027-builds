@@ -34,8 +34,8 @@ bolaji-2027-builds/
     │   ├── index.html
     │   ├── package.json
     │   ├── vite.config.ts            (loads recipes, builds per-recipe pages, serves the checkout API locally)
-    │   ├── server/checkout.ts        (prices orders and asks Stripe for a payment)
-    │   ├── functions/api/checkout/   (the same, as a Cloudflare Pages route)
+    │   ├── server/                   (api.ts: every /api address; checkout, email, types, local file store)
+    │   ├── functions/api/[[path]].ts (the same server, as a Cloudflare Pages route)
     │   ├── README.md
     │   ├── PLAN.md
     │   ├── content/
@@ -59,6 +59,10 @@ bolaji-2027-builds/
     │   │   ├── DesignViewer.tsx       # 3D product preview (three.js, loaded only on product pages)
     │   │   ├── studio/                # design studio: patterns, stickers, renderer, studio panel
     │   │   ├── shop/                  # bag, checkout and order confirmation (shop preview only)
+    │   │   ├── account/               # sign-in, My Account, order tracker
+    │   │   ├── help/                  # customer service: support form, shipping, returns, order status
+    │   │   ├── admin/                 # admin at /admin
+    │   │   ├── serverApi.ts           # talking to the server; who is signed in
     │   │   ├── DesignSwatch.tsx       # design sample shown where a product has no photo yet
     │   │   ├── NearbySpotsMapbox.tsx
     │   │   ├── siteConfig.ts

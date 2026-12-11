@@ -5,7 +5,8 @@ import { NewsletterSignup } from './NewsletterSignup';
 import { DesignStudio, FlatEditor } from './studio/DesignStudio';
 import { defaultSpec, PRINT_AREAS, renderDesign, storableSpec, type DesignSpec, type UserImage } from './studio/designSpec';
 import type { PreviewKind } from '../content/shop-catalog';
-import { money, TEST_PRICES } from '../content/shop-pricing';
+import { money } from '../content/shop-pricing';
+import { productSetting, useProductSettings } from './shop/settings';
 import { addToBag, bagCount, bagItem, updateBagItem, useBag, type BagItem } from './shop/bag';
 import { PATTERNS, patternById } from './studio/patterns';
 import { STICKERS } from './studio/stickers';
@@ -67,7 +68,8 @@ export function ProductPage({ product, onNavigate }: Props) {
   });
   const [choices, setChoices] = useState<Record<string, string>>(() => editing ? { ...editing.choices } :
     Object.fromEntries(details.options.filter((option) => option.values.length > 1).map((option) => [option.name, option.values[0]])));
-  const price = TEST_PRICES[product.id];
+  const setting = productSetting(product.id, useProductSettings());
+  const price = setting.status === 'available' ? setting.price : undefined;
   const bag = useBag();
   const [added, setAdded] = useState<BagItem | null>(null);
   useEffect(() => {
@@ -160,7 +162,7 @@ export function ProductPage({ product, onNavigate }: Props) {
 
         {price
           ? <button className="product-buy" type="button" onClick={onAdd}>{editing ? 'Update Bag' : 'Add to Bag'}</button>
-          : <button className="product-buy" type="button" disabled>Add to Bag · opens {details.launch}</button>}
+          : <button className="product-buy" type="button" disabled>{setting.status === 'hidden' ? 'Not available right now' : `Coming soon · ${details.launch}`}</button>}
         {editing && <p className="product-editing-note">Editing an item in your bag. <a href="/shop/bag" onClick={onNavigate}>Back to bag</a></p>}
         <NewsletterSignup variant="inline" />
       </div>
@@ -170,7 +172,7 @@ export function ProductPage({ product, onNavigate }: Props) {
       <div className="bag-added-head"><span>✓ Added to Bag</span><button type="button" onClick={() => setAdded(null)} aria-label="Close">×</button></div>
       <div className="bag-added-item">
         {added.thumb ? <img src={added.thumb} alt="" /> : product.image ? <img src={product.image} alt="" /> : <span className="bag-thumb-blank" />}
-        <div><strong>{product.name}</strong>{Object.entries(added.choices).map(([name, value]) => <span key={name}>{name}: {value}</span>)}<span>{money(price)}</span></div>
+        <div><strong>{product.name}</strong>{Object.entries(added.choices).map(([name, value]) => <span key={name}>{name}: {value}</span>)}<span>{money(price || 0)}</span></div>
       </div>
       <div className="bag-added-actions"><a href="/shop/bag" onClick={onNavigate}>View Bag ({bagCount(bag)})</a><a className="primary" href="/shop/checkout" onClick={onNavigate}>Checkout</a></div>
     </div>}

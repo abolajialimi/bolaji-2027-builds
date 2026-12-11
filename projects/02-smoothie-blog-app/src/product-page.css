@@ -145,3 +145,11 @@
 @keyframes bag-added-in { from { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .bag-added { animation: none; } }
 @media (max-width: 600px) { .bag-added { top: 76px; right: 16px; left: 16px; width: auto; } .bag-link svg { width: 18px; height: 18px; } }
+
+/* Account link in the header and the Customer service footer column (shop preview only) */
+.account-link svg { width: 21px; height: 21px; }
+.account-dot { position: absolute; top: -2px; right: -4px; width: 8px; height: 8px; border-radius: 50%; background: #526b49; border: 2px solid #f6f2e9; }
+.footer-service { display: flex; flex-direction: column; gap: 12px; padding: 40px 6vw 34px; border-top: 1px solid #e8e2d5; }
+.footer-service h2 { margin: 0 0 6px; font: 600 13px 'DM Sans', sans-serif; letter-spacing: .6px; text-transform: uppercase; color: #26332a; }
+.footer-service a { color: #26332a; text-decoration: none; font-size: 15px; width: fit-content; }
+.footer-service a:hover { text-decoration: underline; }

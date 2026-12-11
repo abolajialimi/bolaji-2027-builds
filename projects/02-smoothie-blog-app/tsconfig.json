@@ -14,5 +14,6 @@
     "strict": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "server", "functions"]
+  "include": ["src", "server", "functions"],
+  "exclude": ["server/store-file.ts"]
 }

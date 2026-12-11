@@ -23,3 +23,5 @@ DerivedData/
 *.log
 *.sqlite
 *.db
+# Local SJT dev database (accounts, orders, messages)
+.data/

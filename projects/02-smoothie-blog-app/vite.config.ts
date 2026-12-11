@@ -4,7 +4,8 @@ import react from '@vitejs/plugin-react';
 import { loadRecipes } from './content/recipe-content';
 import { recipePageHtml, sitemapXml } from './content/recipe-pages';
 import { products } from './content/shop-catalog';
-import { createPayment, type CheckoutEnv } from './server/checkout';
+import { handleApi, type ApiEnv } from './server/api';
+import { fileStore } from './server/store-file';
 import type { Connect } from 'vite';
 
 const RECIPES_DIR = fileURLToPath(new URL('./content/recipes', import.meta.url));
@@ -36,7 +37,7 @@ function sjtRecipes(siteUrl: string | undefined): Plugin {
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset') return;
       const template = String(index.source);
-      for (const route of ['blog', 'nearby', 'shop', 'shop/bag', 'shop/checkout', 'shop/order', 'advertise', 'privacy']) {
+      for (const route of ['blog', 'nearby', 'shop', 'shop/bag', 'shop/checkout', 'shop/order', 'advertise', 'privacy', 'help/shipping', 'help/returns', 'help/contact', 'order-status', 'account', 'account/sign-in', 'admin']) {
         this.emitFile({ type: 'asset', fileName: `${route}/index.html`, source: template });
       }
       // Product pages stay locked until the shop preview is on; the files just make the addresses work.
@@ -70,31 +71,30 @@ function sjtRecipes(siteUrl: string | undefined): Plugin {
   };
 }
 
-// The payment server piece (server/checkout.ts), served by `npm run dev` and `npm run preview`.
-// On Cloudflare Pages the same code runs from functions/api/checkout/payment-intent.ts.
-function sjtCheckoutApi(env: CheckoutEnv): Plugin {
+// The SJT server (server/api.ts), served by `npm run dev` and `npm run preview` with a local
+// database file. On Cloudflare Pages the same code runs from functions/api/[[path]].ts.
+function sjtApi(env: ApiEnv, dataFile: string): Plugin {
+  const store = fileStore(dataFile);
   const handler: Connect.NextHandleFunction = (req, res, next) => {
-    if (req.url?.split('?')[0] !== '/api/checkout/payment-intent') return next();
-    const reply = (status: number, body: unknown) => {
-      res.statusCode = status;
-      res.setHeader('Content-Type', 'application/json');
-      res.setHeader('Cache-Control', 'no-store');
-      res.end(JSON.stringify(body));
-    };
-    if (req.method !== 'POST') return reply(405, { error: 'Use POST.' });
-    let raw = '';
-    req.on('data', (chunk) => { raw += chunk; if (raw.length > 100_000) req.destroy(); });
+    if (!req.url?.startsWith('/api/')) return next();
+    const chunks: Buffer[] = [];
+    let size = 0;
+    req.on('data', (chunk: Buffer) => { size += chunk.length; if (size > 2_000_000) req.destroy(); else chunks.push(chunk); });
     req.on('end', async () => {
-      try {
-        const result = await createPayment(JSON.parse(raw), env);
-        reply(result.status, result.body);
-      } catch {
-        reply(400, { error: 'Something went wrong. Please try again.' });
-      }
+      const headers = new Headers();
+      for (const [name, value] of Object.entries(req.headers)) if (typeof value === 'string') headers.set(name, value);
+      const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
+      const request = new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers, body: hasBody ? Buffer.concat(chunks) : undefined });
+      const response = await handleApi(request, env, store);
+      res.statusCode = response.status;
+      response.headers.forEach((value, name) => { if (name !== 'set-cookie') res.setHeader(name, value); });
+      const cookies = response.headers.getSetCookie();
+      if (cookies.length) res.setHeader('Set-Cookie', cookies);
+      res.end(Buffer.from(await response.arrayBuffer()));
     });
   };
   return {
-    name: 'sjt-checkout-api',
+    name: 'sjt-api',
     configureServer(server) { server.middlewares.use(handler); },
     configurePreviewServer(server) { server.middlewares.use(handler); },
   };
@@ -104,10 +104,10 @@ export default defineConfig(({ mode }) => {
   const root = fileURLToPath(new URL('.', import.meta.url));
   const env = loadEnv(mode, root, 'SJT_');
   // Server-only values: read here, never sent to the browser.
-  const serverEnv = loadEnv(mode, root, ['STRIPE_', 'SJT_ALLOW_']);
+  const serverEnv: ApiEnv = { ...loadEnv(mode, root, ['STRIPE_', 'SJT_ALLOW_', 'SJT_ADMIN_', 'RESEND_', 'SJT_EMAIL_']), SJT_DEV_LOGIN_LINKS: 'true' };
   const siteUrl = env.SJT_SITE_URL?.trim().replace(/\/+$/, '') || undefined;
   if (siteUrl && !/^https?:\/\/[^/]+$/.test(siteUrl)) {
     throw new Error(`SJT_SITE_URL should be just the site address, like https://sjt.example, got "${env.SJT_SITE_URL}".`);
   }
-  return { plugins: [react(), sjtRecipes(siteUrl), sjtCheckoutApi(serverEnv)] };
+  return { plugins: [react(), sjtRecipes(siteUrl), sjtApi(serverEnv, `${root}.data/sjt-dev.json`)] };
 });

@@ -7,14 +7,17 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, 
 import { loadStripe, type Stripe, type StripeElements } from '@stripe/stripe-js';
 import { products } from '../../content/shop-catalog';
 import {
-  arrivalText, FREE_SHIPPING_OVER, MAX_QUANTITY, money, priceOrder, shippingRates, SHIP_COUNTRIES, TEST_PRICES,
+  arrivalText, FREE_SHIPPING_OVER, MAX_QUANTITY, money, priceOrder, shippingRates, SHIP_COUNTRIES,
   type PricedOrder, type ShippingMethod,
 } from '../../content/shop-pricing';
 import type { Delivery, PaymentResponse } from '../../server/checkout';
+import type { Customer } from '../../server/types';
+import { api, useSession } from '../serverApi';
 import {
   bagCount, clearBag, newOrderNumber, removeFromBag, saveOrder, savedOrders, updateBagItem, useBag,
   type BagItem, type PlacedOrder,
 } from './bag';
+import { productSetting, useProductSettings } from './settings';
 import './checkout.css';
 
 type Nav = { onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void };
@@ -47,8 +50,10 @@ function TestBanner() {
 
 export function BagPage({ onNavigate }: Nav) {
   const items = useBag();
+  const settings = useProductSettings();
+  const unavailable = items.filter((item) => productSetting(item.productId, settings).status !== 'available');
   useEffect(() => { document.title = 'Bag — SJT Shop'; }, []);
-  const subtotal = items.reduce((sum, item) => sum + (TEST_PRICES[item.productId] || 0) * item.quantity, 0);
+  const subtotal = items.reduce((sum, item) => sum + (productSetting(item.productId, settings).price || 0) * item.quantity, 0);
   const shipping = subtotal >= FREE_SHIPPING_OVER ? 0 : shippingRates('US').standard!.price;
 
   if (!items.length) {
@@ -71,7 +76,7 @@ export function BagPage({ onNavigate }: Nav) {
         <ul className="bag-lines">
           {items.map((item) => {
             const product = productFor(item);
-            const price = TEST_PRICES[item.productId] || 0;
+            const price = productSetting(item.productId, settings).price || 0;
             return <li key={item.lineId} className="bag-line">
               <a href={`/shop/${item.productId}`} onClick={onNavigate} tabIndex={-1} aria-hidden="true"><Thumb item={item} /></a>
               <div className="bag-line-info">
@@ -79,6 +84,7 @@ export function BagPage({ onNavigate }: Nav) {
                 <span className="bag-line-category">{product?.category}</span>
                 {choiceLines(item.choices)}
                 {item.designNote && <span className="bag-line-design">Design: {item.designNote}</span>}
+                {productSetting(item.productId, settings).status !== 'available' && <span className="bag-line-warning">No longer available. Please remove it to check out.</span>}
                 {item.usesOwnImages && <span className="bag-line-warning">Uses your own image. It isn’t saved with the order yet; uploading images for printing comes later.</span>}
                 <div className="bag-line-actions">
                   <label>Quantity <select value={item.quantity} onChange={(event) => updateBagItem(item.lineId, { quantity: Number(event.target.value) })}>{Array.from({ length: MAX_QUANTITY }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label>
@@ -99,7 +105,9 @@ export function BagPage({ onNavigate }: Nav) {
           <div className="order-total"><dt>Total</dt><dd>{money(subtotal + shipping)}</dd></div>
         </dl>
         <p className="summary-note">Shipping shown for US standard. Other countries and express at checkout.</p>
-        <a className="checkout-button" href="/shop/checkout" onClick={onNavigate}>Checkout</a>
+        {unavailable.length
+          ? <button className="checkout-button" type="button" disabled>Remove unavailable items to check out</button>
+          : <a className="checkout-button" href="/shop/checkout" onClick={onNavigate}>Checkout</a>}
         <a className="checkout-link" href="/shop" onClick={onNavigate}>Continue shopping</a>
       </aside>
     </div>
@@ -131,6 +139,8 @@ function checkDelivery(d: Delivery) {
 
 export function CheckoutPage({ onNavigate }: Nav) {
   const items = useBag();
+  const settings = useProductSettings();
+  const session = useSession();
   useEffect(() => { document.title = 'Checkout — SJT Shop'; }, []);
   const [orderNumber] = useState(newOrderNumber);
   const [step, setStep] = useState<Step>('delivery');
@@ -143,12 +153,30 @@ export function CheckoutPage({ onNavigate }: Nav) {
   const paymentBox = useRef<HTMLDivElement>(null);
   const stripeRef = useRef<{ stripe: Stripe; elements: StripeElements } | null>(null);
 
+  // Signed in: start from the saved address.
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!session.signedIn || prefilled.current) return;
+    prefilled.current = true;
+    api<{ customer: Customer }>('/api/account').then((result) => {
+      if (!result.ok) return;
+      const saved = result.data.customer.address || {};
+      setDelivery((current) => {
+        const merged = { ...current, email: current.email || session.email || '' };
+        for (const [key, value] of Object.entries(saved)) if (value && !(current as Record<string, string | undefined>)[key]) (merged as Record<string, string>)[key] = value;
+        if (!saved.country) merged.country = current.country;
+        return merged;
+      });
+    });
+  }, [session.signedIn, session.email]);
+
   const country = SHIP_COUNTRIES.find((item) => item.code === delivery.country) || SHIP_COUNTRIES[0];
   const rates = shippingRates(delivery.country);
   const priced = useMemo(() => {
-    try { return priceOrder(items.map(({ productId, choices, quantity }) => ({ productId, choices, quantity })), delivery.country, rates[method] ? method : 'standard'); }
+    try { return priceOrder(items.map(({ productId, choices, quantity }) => ({ productId, choices, quantity })), delivery.country, rates[method] ? method : 'standard', settings); }
     catch { return null; }
-  }, [items, delivery.country, method, rates]);
+  }, [items, delivery.country, method, rates, settings]);
+  const linesForServer = () => items.map(({ productId, choices, quantity, designNote, spec, thumb, usesOwnImages }) => ({ productId, choices, quantity, note: designNote, spec, thumb, usesOwnImages }));
 
   // Ask the server piece for a payment once delivery and shipping are settled.
   useEffect(() => {
@@ -161,7 +189,7 @@ export function CheckoutPage({ onNavigate }: Nav) {
         const response = await fetch('/api/checkout/payment-intent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ orderNumber, delivery, method, lines: items.map(({ productId, choices, quantity, designNote }) => ({ productId, choices, quantity, note: designNote })) }),
+          body: JSON.stringify({ orderNumber, delivery, method, lines: linesForServer() }),
         });
         const body = await response.json().catch(() => ({})) as Partial<PaymentResponse> & { error?: string; code?: string };
         if (cancelled) return;
@@ -238,6 +266,11 @@ export function CheckoutPage({ onNavigate }: Nav) {
     setPlaceError('');
     if (payment.kind === 'practice') {
       if (!priced) return;
+      setPlacing(true);
+      const result = await api('/api/checkout/practice', { body: { orderNumber, delivery, method, lines: linesForServer() } });
+      setPlacing(false);
+      // Without the server (a static preview), the practice order is kept on this device only.
+      if (!result.ok && result.status !== 404 && result.status !== 0) { setPlaceError(result.error); return; }
       saveOrder(snapshot('practice', priced));
       clearBag();
       go(`/shop/order?number=${orderNumber}`);
@@ -258,6 +291,7 @@ export function CheckoutPage({ onNavigate }: Nav) {
     setPlacing(false);
     if (result.error) { setPlaceError(result.error.message || 'Your payment didn’t go through. Please check the details and try again.'); return; }
     const status = result.paymentIntent?.status;
+    if (status === 'succeeded') await api('/api/checkout/confirm', { body: { orderNumber } });
     saveOrder(snapshot(status === 'succeeded' ? 'paid' : 'processing', payment.order));
     clearBag();
     go(`/shop/order?number=${orderNumber}`);
@@ -352,7 +386,7 @@ export function CheckoutPage({ onNavigate }: Nav) {
         </dl>
         <p className="summary-note">Sales tax isn’t added in test mode.</p>
         <h3>In your bag · {bagCount(items)}</h3>
-        <ul className="summary-lines">{items.map((item) => <li key={item.lineId}><Thumb item={item} /><div><strong>{productFor(item)?.name}</strong>{choiceLines(item.choices)}<span>Qty {item.quantity} · {money((TEST_PRICES[item.productId] || 0) * item.quantity)}</span></div></li>)}</ul>
+        <ul className="summary-lines">{items.map((item) => <li key={item.lineId}><Thumb item={item} /><div><strong>{productFor(item)?.name}</strong>{choiceLines(item.choices)}<span>Qty {item.quantity} · {money((productSetting(item.productId, settings).price || 0) * item.quantity)}</span></div></li>)}</ul>
         <a className="checkout-link" href="/shop/bag" onClick={onNavigate}>Edit bag</a>
       </aside>
     </div>
@@ -362,6 +396,7 @@ export function CheckoutPage({ onNavigate }: Nav) {
 // ------------------------------------------------------------------ Order confirmation
 
 export function OrderPage({ onNavigate }: Nav) {
+  const session = useSession();
   const params = new URLSearchParams(window.location.search);
   const number = params.get('number') || '';
   const [order, setOrder] = useState<PlacedOrder | undefined>(() => savedOrders().find((item) => item.number === number));
@@ -375,6 +410,7 @@ export function OrderPage({ onNavigate }: Nav) {
       if (!stripe) return;
       const { paymentIntent } = await stripe.retrievePaymentIntent(secret);
       const status = paymentIntent?.status === 'succeeded' ? 'paid' : paymentIntent?.status === 'processing' ? 'processing' : 'failed';
+      if (status === 'paid') await api('/api/checkout/confirm', { body: { orderNumber: number } });
       const updated = { ...order, status } as PlacedOrder;
       saveOrder(updated);
       setOrder(updated);
@@ -426,6 +462,10 @@ export function OrderPage({ onNavigate }: Nav) {
     </div>
     {order.status === 'failed'
       ? <a className="checkout-button" href="/shop/checkout" onClick={onNavigate}>Try again</a>
-      : <a className="checkout-button" href="/shop" onClick={onNavigate}>Continue shopping</a>}
+      : <>
+        <a className="checkout-button" href={session.signedIn ? '/account' : '/order-status'} onClick={onNavigate}>{session.signedIn ? 'See it in your account' : 'Track this order'}</a>
+        {!session.signedIn && <p className="summary-note">Track it any time with your order number and email, or <a href="/account" onClick={onNavigate}>sign in</a> with {order.email} to see all your orders.</p>}
+        <a className="checkout-link" href="/shop" onClick={onNavigate}>Continue shopping</a>
+      </>}
   </section>;
 }

@@ -76,5 +76,9 @@ Recipe files are in `content/recipes/`. How to edit them: `content/README.md`.
 - [ ] Email service for the newsletter, or leave the signup box hidden for now
 - [ ] Make sure the shop preview setting (`VITE_SJT_COMMERCE_PREVIEW`) is **not** set on the
       live site
+- [ ] Read the **draft** Shipping & Delivery and Returns & Exchanges pages (`/help/shipping`,
+      `/help/returns`) and the new privacy sections on orders, messages and page counting
+- [ ] Hosted database, email service (Resend) and your admin email on the server
+      (`docs/ACCOUNTS-AND-ADMIN.md`)
 - [ ] Leave the Stripe keys (`VITE_STRIPE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`) **unset** on the
       live site until the shop launches (see `docs/CHECKOUT.md`)

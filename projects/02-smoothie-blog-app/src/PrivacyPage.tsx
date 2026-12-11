@@ -51,6 +51,20 @@ export function PrivacyPage() {
       <p>The shop isn’t taking orders yet. When it does, this page will explain what happens to a design you choose to order, before you order it.</p>
     </Section>
 
+    {import.meta.env.VITE_SJT_COMMERCE_PREVIEW === 'true' && <>
+      {/* Shop preview only: shown once accounts, orders and support go live. Review before launch. */}
+      <Section title="Orders and your account">
+        <p>When you order, we keep your name, email, delivery address, phone number if you give one, and what you ordered, so we can make and deliver it and help if something goes wrong. Payments are handled by Stripe: card details go straight to Stripe and we never see them. Order details are shared with our print partner only to make and ship your order.</p>
+        <p>You can check an order with its number and your email, or sign in to see all your orders. Signing in works with a one-time link sent to your email; there’s no password. Signing in sets one cookie, which only keeps you signed in on that device for up to 30 days. Your bag is kept in your browser until you order.</p>
+      </Section>
+      <Section title="Messages and feedback">
+        <p>When you contact customer support, start a return or send feedback, we keep what you send (your name, email, order number and message) so we can reply. We don’t use it for marketing.</p>
+      </Section>
+      <Section title="Counting page views">
+        <p>We count how many times each page is viewed, and which website a visitor came from (for example pinterest.com), so we know what people read. We don’t use cookies for this and don’t record anything about who you are: no IP address, device or location.</p>
+      </Section>
+    </>}
+
     <Section title="Saved recipes and your shopping list">
       <p>When you star a recipe, the list of saved recipes is kept in your browser’s local storage on your own device. It is never sent to us. Clearing your browser data removes it. The shopping list is kept only while the page is open.</p>
     </Section>

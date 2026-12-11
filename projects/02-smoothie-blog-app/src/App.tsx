@@ -18,6 +18,16 @@ const BagPage = lazy(() => import('./shop/CheckoutPages').then((module) => ({ de
 const CheckoutPage = lazy(() => import('./shop/CheckoutPages').then((module) => ({ default: module.CheckoutPage })));
 const OrderPage = lazy(() => import('./shop/CheckoutPages').then((module) => ({ default: module.OrderPage })));
 import { bagCount, useBag } from './shop/bag';
+import { countPageView, useSession } from './serverApi';
+// Customer service, account and admin pages (shop preview only), loaded when opened.
+const helpPages = () => import('./help/HelpPages');
+const ShippingPage = lazy(() => helpPages().then((module) => ({ default: module.ShippingPage })));
+const ReturnsPage = lazy(() => helpPages().then((module) => ({ default: module.ReturnsPage })));
+const ContactPage = lazy(() => helpPages().then((module) => ({ default: module.ContactPage })));
+const OrderStatusPage = lazy(() => helpPages().then((module) => ({ default: module.OrderStatusPage })));
+const AccountPage = lazy(() => import('./account/AccountPages').then((module) => ({ default: module.AccountPage })));
+const SignInConfirm = lazy(() => import('./account/AccountPages').then((module) => ({ default: module.SignInConfirm })));
+const AdminApp = lazy(() => import('./admin/AdminApp').then((module) => ({ default: module.AdminApp })));
 
 const categories = ['Everything', 'Smoothies', 'Juices', 'Tea'];
 const goals = ['All goals', ...WELLNESS_GOALS] as const;
@@ -35,6 +45,8 @@ function initialSaved() {
 
 function App() {
   const [pathname, setPathname] = useState(currentPath);
+  // Re-renders when only the ?query changes (for example /help/contact → /help/contact?topic=return).
+  const [, setSearch] = useState(window.location.search);
   const restoreScroll = useRef<number | null>(null);
   const recipeId = pathname.match(/^\/blog\/([^/]+)$/)?.[1];
   const recipe = recipeId ? recipes.find((item) => item.id === recipeId) : undefined;
@@ -45,9 +57,14 @@ function App() {
   const product = productId ? products.find((item) => item.id === productId && item.details) : undefined;
   const isShopPage = pathname === '/shop' || Boolean(productId) || Boolean(shopPage);
   const bag = useBag();
+  const commercePreviewOn = import.meta.env.VITE_SJT_COMMERCE_PREVIEW === 'true';
+  const session = useSession();
+  // Page views are counted only where the SJT server runs (shop preview for now).
+  useEffect(() => { if (commercePreviewOn) countPageView(pathname); }, [pathname, commercePreviewOn]);
+  const servicePage = ({ '/help/shipping': 'shipping', '/help/returns': 'returns', '/help/contact': 'contact', '/order-status': 'order-status', '/account': 'account', '/account/sign-in': 'sign-in', '/admin': 'admin' } as const)[pathname as '/admin'] as string | undefined;
   const isAdvertisePage = pathname === '/advertise';
   const isPrivacyPage = pathname === '/privacy';
-  const isBlogPage = !isNearbyPage && !isShopPage && !isRecipePage && !isAdvertisePage && !isPrivacyPage;
+  const isBlogPage = !isNearbyPage && !isShopPage && !isRecipePage && !isAdvertisePage && !isPrivacyPage && !servicePage;
   const commercePreview = import.meta.env.VITE_SJT_COMMERCE_PREVIEW === 'true';
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('Everything');
@@ -85,6 +102,7 @@ function App() {
     const onPop = (event: PopStateEvent) => {
       restoreScroll.current = typeof event.state?.scrollY === 'number' ? event.state.scrollY : 0;
       setPathname(currentPath());
+      setSearch(window.location.search);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -100,12 +118,13 @@ function App() {
   function followLink(event: MouseEvent<HTMLAnchorElement>) {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const href = event.currentTarget.getAttribute('href');
-    if (!href || !/^\/(blog|shop)(\/|$)/.test(href)) return;
+    if (!href || !/^\/(blog|shop|help|account|order-status|admin)(\/|$|\?)/.test(href)) return;
     event.preventDefault();
     history.replaceState({ ...history.state, scrollY: window.scrollY }, '');
     history.pushState({ scrollY: 0 }, '', href);
     restoreScroll.current = 0;
     setPathname(currentPath());
+    setSearch(window.location.search);
   }
 
   function addToList(recipe: Recipe, servings: number) {
@@ -184,7 +203,7 @@ function App() {
   return <main className="blender-app">
     <header className="site-header">
       <a className="wordmark" href="/blog" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a>
-      <nav className="desktop-nav" aria-label="Main navigation"><a href="/blog" aria-current={isBlogPage || isRecipePage ? 'page' : undefined}>Blog</a><a href="/nearby" aria-current={isNearbyPage ? 'page' : undefined}>Nearby</a><a className={!commercePreview ? 'locked-nav' : ''} href="/shop" aria-current={isShopPage ? 'page' : undefined}>Shop <small>{commercePreview ? 'PREVIEW' : 'LOCKED'}</small></a>{commercePreview && <a className="bag-link" href="/shop/bag" onClick={followLink} aria-current={shopPage === 'bag' ? 'page' : undefined} aria-label={`Bag, ${bagCount(bag)} item${bagCount(bag) === 1 ? '' : 's'}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" d="M5 8h14l-1 13H6L5 8Z" /><path fill="none" stroke="currentColor" strokeWidth="1.6" d="M9 10V6.5a3 3 0 0 1 6 0V10" /></svg>{bagCount(bag) > 0 && <span>{bagCount(bag)}</span>}</a>}</nav>
+      <nav className="desktop-nav" aria-label="Main navigation"><a href="/blog" aria-current={isBlogPage || isRecipePage ? 'page' : undefined}>Blog</a><a href="/nearby" aria-current={isNearbyPage ? 'page' : undefined}>Nearby</a><a className={!commercePreview ? 'locked-nav' : ''} href="/shop" aria-current={isShopPage ? 'page' : undefined}>Shop <small>{commercePreview ? 'PREVIEW' : 'LOCKED'}</small></a>{commercePreview && <a className="bag-link" href="/shop/bag" onClick={followLink} aria-current={shopPage === 'bag' ? 'page' : undefined} aria-label={`Bag, ${bagCount(bag)} item${bagCount(bag) === 1 ? '' : 's'}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" d="M5 8h14l-1 13H6L5 8Z" /><path fill="none" stroke="currentColor" strokeWidth="1.6" d="M9 10V6.5a3 3 0 0 1 6 0V10" /></svg>{bagCount(bag) > 0 && <span>{bagCount(bag)}</span>}</a>}{commercePreview && <a className="bag-link account-link" href="/account" onClick={followLink} aria-current={servicePage === 'account' ? 'page' : undefined} aria-label={session.signedIn ? 'My account' : 'Sign in'}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" strokeWidth="1.6" /><path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6" /></svg>{session.signedIn && <i className="account-dot" aria-hidden="true" />}</a>}</nav>
       {isBlogPage || isRecipePage ? <button className={`saved-button ${showSaved ? 'selected' : ''}`} onClick={() => { if (isRecipePage) { history.pushState({ scrollY: 0 }, '', '/blog'); setPathname('/blog'); setShowSaved(true); restoreScroll.current = SCROLL_TO_RECIPES; } else setShowSaved(!showSaved); setCategory('Everything'); setGoal('All goals'); setRecipePage(1); }} aria-pressed={isBlogPage && showSaved}>Saved <span>{saved.length.toString().padStart(2, '0')}</span></button> : <a className="saved-button back-to-blog" href="/blog">Back to blog</a>}
     </header>
 
@@ -217,6 +236,25 @@ function App() {
     {isRecipePage && (recipe ? <RecipePage key={recipe.id} recipe={recipe} isSaved={saved.includes(recipe.id)} onToggleSave={() => toggleSaved(recipe.id)} onAddToList={addToList} onNavigate={followLink} /> : <RecipeNotFound onNavigate={followLink} />)}
     {isNearbyPage && <div className="standalone-page"><Suspense fallback={<section className="nearby-loading">Loading nearby discovery…</section>}><NearbySpots /></Suspense></div>}
     {isShopPage && (!commercePreview ? <ShopLocked /> : shopPage ? <Suspense fallback={<div className="product-page-loading">Loading…</div>}>{shopPage === 'bag' ? <BagPage onNavigate={followLink} /> : shopPage === 'checkout' ? <CheckoutPage onNavigate={followLink} /> : <OrderPage onNavigate={followLink} />}</Suspense> : productId ? (product?.details ? <Suspense fallback={<div className="product-page-loading">Loading…</div>}><ProductPage key={product.id + window.location.search} product={{ ...product, details: product.details }} onNavigate={followLink} /></Suspense> : <section className="recipe-missing"><p className="section-kicker">SJT SHOP</p><h1>We couldn’t find that product.</h1><p>It may not have a page yet.</p><a href="/shop" onClick={followLink}>← Back to the shop</a></section>) : <ShopPreview onDownloadGuideSample={downloadGuidePreview} guideMessage={guideMessage} checkoutUrl={guidePaymentUrl} onNavigate={followLink} />)}
+    {servicePage && (!commercePreview ? <ShopLocked /> : <Suspense fallback={<div className="product-page-loading">Loading…</div>}>
+      {servicePage === 'shipping' && <ShippingPage onNavigate={followLink} />}
+      {servicePage === 'returns' && <ReturnsPage onNavigate={followLink} />}
+      {servicePage === 'contact' && <ContactPage key={window.location.search} onNavigate={followLink} />}
+      {servicePage === 'order-status' && <OrderStatusPage onNavigate={followLink} />}
+      {servicePage === 'account' && <AccountPage onNavigate={followLink} />}
+      {servicePage === 'sign-in' && <SignInConfirm />}
+      {servicePage === 'admin' && <AdminApp onNavigate={followLink} />}
+    </Suspense>)}
+    {commercePreview && servicePage !== 'admin' && <nav className="footer-service" aria-labelledby="footer-service-heading">
+      <h2 id="footer-service-heading">Customer service</h2>
+      <a href="/account" onClick={followLink}>My Account</a>
+      <a href="/help/contact" onClick={followLink}>Customer Support</a>
+      <a href="/help/shipping" onClick={followLink}>Shipping &amp; Delivery</a>
+      <a href="/help/returns" onClick={followLink}>Returns &amp; Exchanges Policy</a>
+      <a href="/help/contact?topic=return" onClick={followLink}>Start a Return or Exchange</a>
+      <a href="/order-status" onClick={followLink}>Check Order Status</a>
+      <a href="/help/contact?topic=feedback" onClick={followLink}>Send Feedback</a>
+    </nav>}
     <footer className="site-footer" id="about"><a className="wordmark" href="/blog" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a><span>Smoothies, juices & tea, made with care.</span><nav className="footer-links" aria-label="Follow and work with SJT"><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a>{socialProfiles.map((profile) => <a key={profile.network} className="footer-social" href={profile.url} target="_blank" rel="noopener noreferrer" aria-label={`SJT on ${profile.name} (opens in a new tab)`}>{icons[profile.network]}</a>)}</nav><span>© 2027 · SJT</span></footer>
 
     {(isBlogPage || isRecipePage) && shoppingOpen && <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShoppingOpen(false); }}><aside className="shopping-drawer" role="dialog" aria-modal="true" aria-labelledby="shopping-heading"><button className="modal-close" onClick={() => setShoppingOpen(false)} aria-label="Close shopping list">×</button><p className="section-kicker">A LITTLE LIST</p><h2 id="shopping-heading">Market things.</h2><p className="drawer-copy">Ingredients gathered from your recipe notes.</p><ul>{shoppingItems.map((item) => <li key={item}><label><input type="checkbox" /><span>{item}</span></label></li>)}</ul><button className="clear-list" onClick={() => setShoppingItems([])}>Clear list</button></aside></div>}

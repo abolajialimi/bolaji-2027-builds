@@ -1,0 +1,84 @@
+/* Customer service pages and the customer account. Reuses the checkout form styles. */
+@import '../shop/checkout.css';
+
+.help-page { max-width: 1120px; margin: 0 auto; padding: 40px 6vw 80px; display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 56px; color: #26332a; }
+.help-nav { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 24px; align-self: start; }
+.help-nav .section-kicker { margin: 0 0 6px; }
+.help-nav a { color: #26332a; text-decoration: none; font-size: 15px; }
+.help-nav a:hover, .help-nav a[aria-current='page'] { text-decoration: underline; }
+.help-nav a[aria-current='page'] { font-weight: 500; }
+.help-body { max-width: 720px; min-width: 0; }
+.help-body h1 { font: 500 36px 'Fraunces', Georgia, serif; margin: 10px 0 12px; letter-spacing: -.5px; }
+.help-body h2 { font: 500 18px 'DM Sans', sans-serif; margin: 32px 0 8px; }
+.help-body p, .help-body li { line-height: 1.6; color: #4b5a4c; }
+.help-body a { color: #526b49; }
+.help-lede { font-size: 16px; color: #4b5a4c; }
+.help-note { font-size: 13px; color: #8a957f !important; }
+.help-draft { display: inline-block; padding: 5px 9px; background: #fbf3e3; color: #7a5a1e; font: 10px 'DM Mono', monospace; letter-spacing: .6px; }
+.help-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.help-table th { text-align: left; font-weight: 500; border-bottom: 1px solid #26332a; padding: 10px 8px 10px 0; }
+.help-table td { border-bottom: 1px solid #e8e2d5; padding: 12px 8px 12px 0; vertical-align: top; color: #4b5a4c; }
+.help-table small { color: #8a957f; }
+.help-button { max-width: 320px; }
+.help-form { margin: 22px 0 10px; }
+.help-form textarea { padding: 12px; border: 1px solid #cfd4c3; border-radius: 8px; font: 15px 'DM Sans', sans-serif; color: #26332a; resize: vertical; }
+.help-rating { border: 0; padding: 0; margin: 0; display: flex; gap: 4px; align-items: center; }
+.help-rating legend { font-size: 13px; color: #4b5a4c; margin-bottom: 6px; }
+.help-rating button { font-size: 28px; background: none; border: 0; color: #d9d2bf; cursor: pointer; padding: 0 2px; }
+.help-rating button.on { color: #c98a2b; }
+.help-sent { margin: 22px 0; padding: 20px; border-radius: 12px; background: #eef2e6; }
+.help-sent p { margin: 6px 0 12px; }
+.help-faq dt { font-weight: 500; margin-top: 14px; }
+.help-faq dd { margin: 4px 0 0; color: #4b5a4c; }
+
+/* Order tracker */
+.order-tracker { margin: 24px 0; padding: 22px; border: 1px solid #e3ddcf; border-radius: 14px; background: #fffdf8; }
+.order-tracker header strong { display: block; font: 500 22px 'Fraunces', Georgia, serif; margin: 4px 0; }
+.order-tracker header span { display: block; font-size: 13px; color: #69736a; }
+.order-tracker-number { font: 11px 'DM Mono', monospace !important; letter-spacing: .6px; }
+.order-steps { list-style: none; padding: 0; margin: 22px 0 10px; display: grid; grid-template-columns: repeat(4, 1fr); position: relative; }
+.order-steps::before { content: ''; position: absolute; top: 12px; left: 12%; right: 12%; height: 2px; background: #e3ddcf; }
+.order-steps li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; color: #8a957f; text-align: center; }
+.order-steps li.done { color: #26332a; }
+.order-step-dot { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 2px solid #d9d2bf; font-size: 13px; z-index: 1; }
+.order-steps li.done .order-step-dot { background: #526b49; border-color: #526b49; color: #fff; }
+.order-steps small { font-size: 11px; color: #8a957f; }
+.order-tracking, .order-arrival { font-size: 14px; margin: 8px 0 0; }
+.order-tracker-lines { list-style: none; padding: 0; margin: 16px 0 0; display: grid; gap: 10px; }
+.order-tracker-lines li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
+.order-tracker-lines img, .order-tracker-lines .bag-thumb-blank { width: 64px; height: 64px; object-fit: cover; border-radius: 6px; background: #efe9dc; display: block; }
+.order-tracker-lines div { display: flex; flex-direction: column; font-size: 13px; color: #69736a; }
+.order-tracker-lines strong { color: #26332a; font-weight: 500; }
+.order-tracker-address, .order-tracker-help { font-size: 13px; color: #69736a; margin: 14px 0 0; }
+.order-tracker-actions { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid #ece6d8; font-size: 14px; }
+.order-tracker-actions button { padding: 9px 18px; border-radius: 999px; border: 0; background: #26332a; color: #fff; font: 500 14px 'DM Sans', sans-serif; cursor: pointer; }
+.order-tracker-actions a { align-self: center; }
+
+/* Account */
+.account-page { max-width: 520px; margin: 0 auto; padding: 60px 6vw 90px; }
+.account-signin { max-width: 460px; display: flex; flex-direction: column; gap: 12px; }
+.account-signin h1 { margin-top: 0; }
+.account-dev-link { padding: 16px; border-radius: 10px; background: #fbf3e3; color: #5d5440; font-size: 14px; }
+.account-dev-link p { margin: 4px 0 0; }
+.account-text-button { background: none; border: 0; padding: 0; color: #26332a; text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; align-self: flex-start; }
+.account-fine-print { margin-top: 0; }
+.account-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.account-head .section-kicker { margin: 0; }
+.account-head-actions { display: flex; gap: 18px; align-items: center; margin-bottom: 18px; }
+.account-admin-link { padding: 8px 16px; border-radius: 999px; border: 1px solid #26332a; color: #26332a !important; text-decoration: none; font-size: 14px; }
+.account-tabs { display: flex; gap: 26px; border-bottom: 1px solid #e3ddcf; margin: 18px 0 6px; }
+.account-tabs button { background: none; border: 0; padding: 10px 0; font: 15px 'DM Sans', sans-serif; color: #69736a; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.account-tabs button[aria-selected='true'] { color: #26332a; border-color: #26332a; }
+.account-empty { padding: 30px 0; }
+
+/* Header account link and footer customer service (shop preview only) */
+.account-link svg { width: 21px; height: 21px; }
+
+@media (max-width: 800px) {
+  .help-page { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 24px; }
+  .help-nav { position: static; flex-direction: row; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; }
+  .help-nav .section-kicker { width: 100%; }
+  .help-nav a { font-size: 13px; }
+  .order-steps small { display: none; }
+}
+.order-tracking a { color: #526b49; }

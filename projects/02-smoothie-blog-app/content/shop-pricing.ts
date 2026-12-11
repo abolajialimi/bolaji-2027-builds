@@ -52,19 +52,32 @@ export function shippingRates(country: string): Partial<Record<ShippingMethod, R
   return { standard: { label: 'International standard', price: 1495, days: [10, 20] } };
 }
 
+// What the admin can change per product: whether it shows and can be bought, and its price.
+// Stored by the server; without a setting, a product with a test price is available.
+export type ProductStatus = 'available' | 'coming-soon' | 'hidden';
+export type ProductSetting = { status: ProductStatus; price?: number };
+export type ProductSettings = Record<string, ProductSetting>;
+
+export function settingFor(id: string, settings?: ProductSettings): ProductSetting {
+  const saved = settings?.[id];
+  const price = saved?.price ?? TEST_PRICES[id];
+  return { status: saved?.status ?? (TEST_PRICES[id] ? 'available' : 'coming-soon'), price };
+}
+
 export type OrderLineInput = { productId: string; choices: Record<string, string>; quantity: number };
 export type PricedLine = OrderLineInput & { name: string; unitPrice: number; lineTotal: number };
 export type PricedOrder = { lines: PricedLine[]; subtotal: number; shipping: number; total: number; method: ShippingMethod; country: string };
 
 // Works the order out from the catalog. Throws a readable message if anything doesn't fit.
-export function priceOrder(input: OrderLineInput[], country: string, method: ShippingMethod): PricedOrder {
+export function priceOrder(input: OrderLineInput[], country: string, method: ShippingMethod, settings?: ProductSettings): PricedOrder {
   if (!Array.isArray(input) || !input.length) throw new Error('Your bag is empty.');
   if (input.length > MAX_LINES) throw new Error(`Up to ${MAX_LINES} different items per order.`);
   if (!SHIP_COUNTRIES.some((item) => item.code === country)) throw new Error('We can’t ship to that country yet.');
   const lines = input.map((line): PricedLine => {
     const product = products.find((item) => item.id === line.productId && item.details);
-    const unitPrice = TEST_PRICES[line.productId];
-    if (!product?.details || !unitPrice) throw new Error('Something in your bag isn’t available.');
+    const setting = settingFor(line.productId, settings);
+    const unitPrice = setting.price;
+    if (!product?.details || !unitPrice || setting.status !== 'available') throw new Error(`${product?.name || 'Something in your bag'} isn’t available right now. Please remove it from your bag.`);
     const quantity = Math.floor(Number(line.quantity));
     if (!(quantity >= 1 && quantity <= MAX_QUANTITY)) throw new Error(`Quantity must be 1 to ${MAX_QUANTITY}.`);
     const choices: Record<string, string> = {};

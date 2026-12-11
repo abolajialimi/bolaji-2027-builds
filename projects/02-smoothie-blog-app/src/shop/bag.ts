@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { products } from '../../content/shop-catalog';
-import { MAX_QUANTITY, TEST_PRICES } from '../../content/shop-pricing';
+import { MAX_QUANTITY } from '../../content/shop-pricing';
 import type { DesignSpec } from '../studio/designSpec';
 
 export type BagItem = {
@@ -25,7 +25,7 @@ function read(): BagItem[] {
   if (cache) return cache;
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) || '[]') as BagItem[];
-    cache = Array.isArray(raw) ? raw.filter((item) => item && TEST_PRICES[item.productId] && products.some((product) => product.id === item.productId)) : [];
+    cache = Array.isArray(raw) ? raw.filter((item) => item && products.some((product) => product.id === item.productId)) : [];
   } catch {
     cache = [];
   }
