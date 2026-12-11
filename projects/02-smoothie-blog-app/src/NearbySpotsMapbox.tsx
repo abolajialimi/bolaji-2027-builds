@@ -36,7 +36,18 @@ type MapboxSpot = {
 type SearchPayload = { features?: MapboxFeature[]; attribution?: string };
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN?.trim() || '';
-const RADIUS_OPTIONS = [2000, 5000, 10000];
+// Distances show in miles where people use miles (the US and its territories) and in
+// kilometres everywhere else. The country comes from the location being searched.
+type DistanceUnit = 'km' | 'mi';
+const MILE_COUNTRIES = ['US', 'PR', 'GU', 'VI', 'AS', 'MP'];
+const RADIUS_OPTIONS: Record<DistanceUnit, { meters: number; label: string }[]> = {
+  km: [{ meters: 2000, label: '2 km' }, { meters: 5000, label: '5 km' }, { meters: 10000, label: '10 km' }],
+  mi: [{ meters: 1609, label: '1 mi' }, { meters: 4828, label: '3 mi' }, { meters: 8047, label: '5 mi' }],
+};
+const unitForCountry = (code?: string): DistanceUnit | undefined => code ? (MILE_COUNTRIES.includes(code.toUpperCase()) ? 'mi' : 'km') : undefined;
+// Before a location is known, guess from the browser's region setting.
+const guessedUnit = (): DistanceUnit => /-(US|PR|GU|VI|AS|MP)\b/i.test(navigator.language || '') ? 'mi' : 'km';
+type CountryContext = { context?: { country?: { country_code?: string } } };
 const SEARCH_TERMS: Record<SpotType, string> = {
   Smoothie: 'smoothie shop',
   Juice: 'juice bar',
@@ -52,7 +63,11 @@ function distanceMeters(from: Position, to: Position) {
   return earthRadius * 2 * Math.atan2(Math.sqrt(value), Math.sqrt(1 - value));
 }
 
-function formatDistance(meters: number) {
+function formatDistance(meters: number, unit: DistanceUnit) {
+  if (unit === 'mi') {
+    const miles = meters / 1609.344;
+    return miles < 0.1 ? `${Math.round(meters * 3.28084 / 10) * 10} ft` : `${miles.toFixed(1)} mi`;
+  }
   return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(1)} km`;
 }
 
@@ -185,7 +200,9 @@ export default function NearbySpotsMapbox() {
   const [spots, setSpots] = useState<MapboxSpot[]>([]);
   const [filter, setFilter] = useState<SpotFilter>('All');
   const [openNow, setOpenNow] = useState(false);
-  const [radius, setRadius] = useState(5000);
+  const [unit, setUnit] = useState<DistanceUnit>(guessedUnit);
+  const [radius, setRadius] = useState(() => RADIUS_OPTIONS[guessedUnit()][1].meters);
+  const autoLocated = useRef(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -196,6 +213,30 @@ export default function NearbySpotsMapbox() {
   const searchController = useRef<AbortController | null>(null);
 
   const fallback = fallbackLinks(filter, position);
+
+  // Switch units for a new country, keeping the same small/medium/large radius choice.
+  function applyUnit(next: DistanceUnit | undefined) {
+    if (!next || next === unit) return radius;
+    const slot = Math.max(0, RADIUS_OPTIONS[unit].findIndex((option) => option.meters === radius));
+    const nextRadius = RADIUS_OPTIONS[next][slot].meters;
+    setUnit(next);
+    setRadius(nextRadius);
+    return nextRadius;
+  }
+
+  // Name and country of a location, so results read "near Brixton" and use the right unit.
+  async function describeLocation(origin: Position) {
+    try {
+      const params = new URLSearchParams({ longitude: String(origin.lon), latitude: String(origin.lat), types: 'neighborhood,locality,place', limit: '1', language: 'en', access_token: MAPBOX_TOKEN });
+      const response = await fetch(`https://api.mapbox.com/search/geocode/v6/reverse?${params}`);
+      if (!response.ok) return {};
+      const payload = await response.json() as { features?: { properties?: CountryContext & { name?: string; place_formatted?: string } }[] };
+      const place = payload.features?.[0]?.properties;
+      return { label: place?.name ? [place.name, place.place_formatted?.split(',')[0]].filter((part, index, all) => part && all.indexOf(part) === index).join(', ') : undefined, unit: unitForCountry(place?.context?.country?.country_code) };
+    } catch {
+      return {};
+    }
+  }
 
   async function searchNearby(origin: Position, searchRadius = radius, requireOpen = openNow) {
     if (!MAPBOX_TOKEN) {
@@ -263,10 +304,11 @@ export default function NearbySpotsMapbox() {
     }
     setLoading(true);
     setError('');
-    navigator.geolocation.getCurrentPosition((result) => {
+    navigator.geolocation.getCurrentPosition(async (result) => {
       const origin = { lat: result.coords.latitude, lon: result.coords.longitude };
-      setPlaceLabel('your location');
-      void searchNearby(origin, radius, openNow);
+      const found = await describeLocation(origin);
+      setPlaceLabel(found.label ? `you (${found.label})` : 'your location');
+      void searchNearby(origin, applyUnit(found.unit), openNow);
     }, (locationError) => {
       setLoading(false);
       setError(locationError.code === locationError.PERMISSION_DENIED ? 'Location permission was denied. Search by town or postcode instead, allow location in your browser settings, or use another maps app.' : 'Your location could not be determined. Try again or use a maps fallback.');
@@ -289,7 +331,7 @@ export default function NearbySpotsMapbox() {
       const params = new URLSearchParams({ q: query, limit: '1', types: 'postcode,place,locality,neighborhood,district', language: 'en', access_token: MAPBOX_TOKEN });
       const response = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`);
       if (!response.ok) throw new Error(response.status === 401 || response.status === 403 ? 'Mapbox rejected this token. Check its URL restrictions and Geocoding permissions.' : 'Place search is temporarily unavailable. Try again or use another maps app below.');
-      const payload = await response.json() as { features?: { geometry?: { coordinates?: [number, number] }; properties?: { full_address?: string; name?: string } }[] };
+      const payload = await response.json() as { features?: { geometry?: { coordinates?: [number, number] }; properties?: CountryContext & { full_address?: string; name?: string } }[] };
       const place = payload.features?.[0];
       const coordinates = place?.geometry?.coordinates;
       if (!coordinates) {
@@ -298,12 +340,26 @@ export default function NearbySpotsMapbox() {
         return;
       }
       setPlaceLabel(place.properties?.full_address || place.properties?.name || query);
-      await searchNearby({ lat: coordinates[1], lon: coordinates[0] }, radius, openNow);
+      await searchNearby({ lat: coordinates[1], lon: coordinates[0] }, applyUnit(unitForCountry(place.properties?.context?.country?.country_code)), openNow);
     } catch (placeError) {
       setLoading(false);
       setError(placeError instanceof Error ? placeError.message : 'Place search failed. Try again or use another maps app below.');
     }
   }
+
+  // Look for nearby places as soon as the page opens. The browser asks the reader first;
+  // if they've already said no, the town or postcode search is there instead.
+  useEffect(() => {
+    if (autoLocated.current || !MAPBOX_TOKEN || !navigator.geolocation) return;
+    autoLocated.current = true;
+    const start = () => useMyLocation();
+    if (!navigator.permissions?.query) { start(); return; }
+    navigator.permissions.query({ name: 'geolocation' }).then((status) => {
+      if (status.state !== 'denied') start();
+    }).catch(start);
+    // Runs once on open; useMyLocation reads the current settings when it's called.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function changeFilter(next: SpotFilter) {
     setFilter(next);
@@ -314,7 +370,7 @@ export default function NearbySpotsMapbox() {
   const selectedSpot = filteredSpots.find((spot) => spot.id === selectedId) || filteredSpots[0];
 
   return <section className="nearby-section" id="nearby">
-    <div className="nearby-heading"><div><p className="section-kicker">Q2 · OUT IN THE NEIGHBORHOOD</p><h2>Find a good sip nearby.</h2><p>Search local places by drink type, distance, and reported opening status.</p></div><div className="nearby-actions"><label className="radius-select">SEARCH RADIUS<select value={radius} onChange={(event) => { const next = Number(event.target.value); setRadius(next); if (position) void searchNearby(position, next, openNow); }}><option value={2000}>2 km</option><option value={5000}>5 km</option><option value={10000}>10 km</option></select></label><button className="location-button" onClick={useMyLocation} disabled={loading}>{loading ? 'Searching…' : position ? 'Refresh nearby' : 'Use my location'} <span>↗</span></button></div></div>
+    <div className="nearby-heading"><div><p className="section-kicker">Q2 · OUT IN THE NEIGHBORHOOD</p><h2>Find a good sip nearby.</h2><p>Search local places by drink type, distance, and reported opening status.</p></div><div className="nearby-actions"><label className="radius-select">SEARCH RADIUS<select value={radius} onChange={(event) => { const next = Number(event.target.value); setRadius(next); if (position) void searchNearby(position, next, openNow); }}>{RADIUS_OPTIONS[unit].map((option) => <option key={option.meters} value={option.meters}>{option.label}</option>)}</select></label><button className="location-button" onClick={useMyLocation} disabled={loading}>{loading ? 'Searching…' : position ? 'Refresh nearby' : 'Use my location'} <span>↗</span></button></div></div>
     <form className="place-search" onSubmit={searchPlace} role="search">
       <label htmlFor="place-search-input">Or search a town, city or postcode</label>
       <div><input id="place-search-input" value={placeQuery} onChange={(event) => setPlaceQuery(event.target.value)} placeholder="e.g. Brixton, SW1A 1AA, Lagos" autoComplete="address-level2" enterKeyHint="search" /><button type="submit" disabled={loading || !placeQuery.trim()}>Search</button></div>
@@ -329,7 +385,7 @@ export default function NearbySpotsMapbox() {
       </div>
       <div className="spot-results" aria-live="polite">
         {filteredSpots.length ? filteredSpots.slice(0, 12).map((spot) => <button key={spot.id} className={`spot-card ${selectedSpot?.id === spot.id ? 'selected' : ''}`} onClick={() => setSelectedId(spot.id)}>
-          <span className={`spot-type-mark ${spot.type.toLowerCase()}`}>{spot.type === 'Tea' ? 'T' : spot.type === 'Juice' ? 'J' : 'S'}</span><span className="spot-main"><strong>{spot.name}</strong><span>{spot.type} · {formatDistance(spot.distance)}</span><small>{spot.address}</small></span><span className={`spot-open ${spot.openNow ? 'is-open' : 'unknown'}`}>{spot.openNow ? 'OPEN NOW' : spot.hoursListed ? 'HOURS LISTED' : 'HOURS N/A'}</span>
+          <span className={`spot-type-mark ${spot.type.toLowerCase()}`}>{spot.type === 'Tea' ? 'T' : spot.type === 'Juice' ? 'J' : 'S'}</span><span className="spot-main"><strong>{spot.name}</strong><span>{spot.type} · {formatDistance(spot.distance, unit)}</span><small>{spot.address}</small></span><span className={`spot-open ${spot.openNow ? 'is-open' : 'unknown'}`}>{spot.openNow ? 'OPEN NOW' : spot.hoursListed ? 'HOURS LISTED' : 'HOURS N/A'}</span>
         </button>) : <div className="spot-list-empty"><span>{loading ? '…' : searched ? '—' : '01'}</span><p>{loading ? 'Looking around your area…' : searched ? 'Nearby results will appear here.' : 'Search nearby or use a maps app fallback.'}</p></div>}
         {selectedSpot && <article className="spot-detail"><p className="section-kicker">MAPBOX PLACE RESULT</p><h3>{selectedSpot.name}</h3><div className="spot-detail-grid"><span>TYPE<strong>{selectedSpot.type}</strong></span><span>RATING<strong>{selectedSpot.rating || 'Not listed'}</strong></span><span>HOURS<strong>{selectedSpot.hoursListed ? 'Available in provider listing' : 'Not listed'}</strong></span><span>ADDRESS<strong>{selectedSpot.address}</strong></span></div><div className="spot-links">{selectedSpot.website && <a href={selectedSpot.website} target="_blank" rel="noreferrer">Website ↗</a>}<a href={`https://www.google.com/maps/dir/?api=1&destination=${selectedSpot.lat},${selectedSpot.lon}&travelmode=walking`} target="_blank" rel="noreferrer">Directions ↗</a><a href={`https://maps.apple.com/?daddr=${selectedSpot.lat},${selectedSpot.lon}&dirflg=w`} target="_blank" rel="noreferrer">Apple Maps ↗</a></div><small>Place results are temporary Mapbox Search data. Verify hours and details with the business.</small></article>}
       </div>

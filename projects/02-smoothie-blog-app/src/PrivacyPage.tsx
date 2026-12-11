@@ -56,7 +56,7 @@ export function PrivacyPage() {
     </Section>
 
     <Section title="Nearby spots and your location">
-      <p>The nearby map asks your browser for your location only when you press the button to search, and your browser asks your permission first. If you agree, your approximate position is sent to <a href="https://www.mapbox.com/legal/privacy" target="_blank" rel="noopener noreferrer">Mapbox</a> to find smoothie, juice and tea places near you and to draw the map. We don’t store your location or the results.</p>
+      <p>When you open the Nearby page, it asks your browser for your location, and your browser asks your permission first. Nothing is shared unless you agree, and if you’ve said no before, the page doesn’t ask again. If you agree, your approximate position is sent to <a href="https://www.mapbox.com/legal/privacy" target="_blank" rel="noopener noreferrer">Mapbox</a> to find smoothie, juice and tea places near you, to name your area and country (so distances show in miles or kilometres), and to draw the map. We don’t store your location or the results.</p>
       <p>You can also skip sharing your location and type a town, city or postcode instead. What you type is sent to Mapbox to find that place, and it isn’t stored by SJT either.</p>
       <p>When the map is shown, Mapbox’s map software may also keep a small anonymous identifier in your browser and send Mapbox basic counts of map loads. This happens only on the Nearby page.</p>
       <p>If you choose to open Google Maps or Apple Maps from the list, your search and position are passed to that service, and their own privacy policies apply.</p>
