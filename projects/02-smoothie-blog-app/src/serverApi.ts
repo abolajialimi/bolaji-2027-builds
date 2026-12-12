@@ -20,7 +20,7 @@ export async function api<T>(path: string, options: { method?: string; body?: un
   }
 }
 
-export type SessionInfo = { loading: boolean; signedIn: boolean; email?: string; isAdmin?: boolean };
+export type SessionInfo = { loading: boolean; signedIn: boolean; email?: string; isAdmin?: boolean; isTeam?: boolean };
 
 let session: SessionInfo = { loading: true, signedIn: false };
 const listeners = new Set<() => void>();
@@ -28,7 +28,7 @@ let started = false;
 
 export function refreshSession() {
   started = true;
-  return api<{ signedIn: boolean; email?: string; isAdmin?: boolean }>('/api/auth/me').then((result) => {
+  return api<{ signedIn: boolean; email?: string; isAdmin?: boolean; isTeam?: boolean }>('/api/auth/me').then((result) => {
     session = result.ok ? { loading: false, ...result.data } : { loading: false, signedIn: false };
     listeners.forEach((listener) => listener());
   });

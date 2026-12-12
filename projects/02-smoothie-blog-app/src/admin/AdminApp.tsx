@@ -10,6 +10,7 @@ import {
 } from '../../server/types';
 import { downloadCsv, PackingSlips, RefundPanel } from './OrderTools';
 import { Blog } from './RecipeEditor';
+import { LaunchBoard } from './LaunchBoard';
 import { OrderTracker } from '../account/OrderTracker';
 import { SignIn } from '../account/AccountPages';
 import { api, signOut, useSession } from '../serverApi';
@@ -20,7 +21,7 @@ import './admin.css';
 type Nav = { onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void };
 
 const SECTIONS = [
-  ['overview', 'Overview'], ['orders', 'Orders'], ['customers', 'Customers'], ['products', 'Products'],
+  ['overview', 'Overview'], ['board', 'Launch board'], ['orders', 'Orders'], ['customers', 'Customers'], ['products', 'Products'],
   ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['emails', 'Emails'], ['traffic', 'Traffic'], ['blog', 'Blog'], ['social', 'Social & email'], ['activity', 'Activity'], ['health', 'System health'],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
@@ -65,6 +66,15 @@ export function AdminApp({ onNavigate }: Nav) {
 
   if (session.loading) return <section className="admin-gate"><p className="admin-muted">Loading…</p></section>;
   if (!session.signedIn) return <section className="admin-gate"><SignIn next="/admin" title="Admin sign-in" intro="Sign in with an admin email to manage SJT." /></section>;
+  // Team members (interns): the launch board only.
+  if (!session.isAdmin && session.isTeam) {
+    return <section className="admin admin-team">
+      <div className="admin-main">
+        <p className="section-kicker">SJT TEAM · {session.email} · <button type="button" className="account-text-button" onClick={() => void signOut()}>Sign out</button></p>
+        <LaunchBoard head={(title, children) => <Head title={title}>{children}</Head>} />
+      </div>
+    </section>;
+  }
   if (!session.isAdmin) {
     return <section className="admin-gate">
       <h1>Admins only</h1>
@@ -87,6 +97,7 @@ export function AdminApp({ onNavigate }: Nav) {
     </aside>
     <div className="admin-main">
       {section === 'overview' && <Overview open={open} />}
+      {section === 'board' && <LaunchBoard key={visit} head={(title, children) => <Head title={title}>{children}</Head>} />}
       {section === 'orders' && <Orders key={visit} focus={focus} />}
       {section === 'customers' && <Customers key={visit} openOrder={(number) => open('orders', number)} />}
       {section === 'products' && <Products />}

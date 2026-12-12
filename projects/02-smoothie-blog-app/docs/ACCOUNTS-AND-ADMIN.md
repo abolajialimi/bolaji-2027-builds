@@ -28,6 +28,7 @@ every admin request, not just the page.
 | Section | What you can do |
 |---|---|
 | Overview | **Needs attention** first: orders paid over 2 days ago and not started, messages with no reply after 24 hours, orders whose customer image is missing, and shipped orders without tracking (each opens the order or message). Then orders to make and ship, sales, open messages, customers, page views, recent orders, and warnings for anything not set up. |
+| Launch board | A board of every task and blocker on the way to launch, grouped by milestone (Phase 1 to 5): **Not started**, **In progress**, **Blocked** (with what it's waiting on) and **Done**. Drag cards between columns or use each card's menu; open a card to set the owner, priority, launch blocker and notes. Launch blockers, blocked cards and the next milestone are highlighted. It starts with the punch list from `content/launch-plan.ts`; after that, edit it here. Status changes are logged in Activity. |
 | Orders | Filter and search. Tick orders to **print packing slips**, **mark several as being made, shipped or delivered** (optionally emailing each customer), or **export a spreadsheet (CSV)**. Open an order to see the items, design, customer and address; **download the print file** of a design made with the customer's own image; move it along with tracking and a customer email; **refund** part or all of it through Stripe (practice orders: recorded only), optionally cancelling it; keep a private note; and see whether the order confirmation was emailed. |
 | Customers | Everyone who has ordered or signed in. Open one for their orders, messages, saved address and a private note, and to **delete their data** when they ask (their account, address, messages, email records and sign-ins go; orders stay as tax records without phone number or design files). |
 | Products | Make each product **Available**, **Coming soon** or **Hidden**, set its price, and set its **stock** (see Stock below). The shop and checkout follow these straight away, and the server refuses to sell hidden or coming-soon products, or more than is in stock. Descriptions, options and photos are still edited in `content/shop-catalog.ts`. |
@@ -39,6 +40,13 @@ every admin request, not just the page.
 | Social & email | Which social profiles, newsletter and contact addresses are set up. |
 | Activity | Who changed what: order updates, refunds, replies, products and prices, customer notes and deletions, and automatic cleanups. |
 | System health | Database, payments, email service, admins, map and newsletter: what's connected and what isn't. |
+
+## Interns and helpers
+
+Put their emails in `SJT_TEAM_EMAILS` (comma-separated). They can sign in while the shop is
+closed and use the **launch board** only: no orders, customers, messages, emails, settings or
+recipes. The server checks this on every request. To give someone everything, use
+`SJT_ADMIN_EMAILS` instead.
 
 ## Trying it on your Mac
 

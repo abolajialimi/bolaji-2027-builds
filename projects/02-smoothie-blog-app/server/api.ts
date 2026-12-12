@@ -21,6 +21,7 @@ import {
   type Session, type Store, type TrafficDay, type UploadRecord,
 } from './types';
 import { money } from '../content/shop-pricing';
+import { MILESTONES, seedTasks, TASK_STATUSES, type Task } from '../content/launch-plan';
 import { FILE_NAME, parseRecipe } from '../content/recipe-parse';
 import { recipeImageOk } from '../content/recipe-form';
 import { recipeGitHub, type GitHubEnv } from './recipes-github';
@@ -28,6 +29,7 @@ import { RecipeConflict, type RecipeSource } from './types';
 
 export type ApiEnv = CheckoutEnv & EmailEnv & GitHubEnv & {
   SJT_ADMIN_EMAILS?: string;
+  SJT_TEAM_EMAILS?: string;     // interns and helpers: can sign in and use admin's launch board only
   SJT_DEV_LOGIN_LINKS?: string; // 'true' only in `npm run dev`: shows sign-in links on the page
   SJT_PRACTICE_ORDERS?: string; // 'true' only in `npm run dev`: saves practice orders (no payment)
   SJT_SHOP_OPEN?: string;       // 'true' opens the shop, accounts and support to customers (launch)
@@ -76,7 +78,10 @@ async function body<T>(request: Request): Promise<T | null> {
   try { return await request.json() as T; } catch { return null; }
 }
 
-const adminEmails = (env: ApiEnv) => (env.SJT_ADMIN_EMAILS || '').split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);
+const emailList = (value?: string) => (value || '').split(',').map((item) => item.trim().toLowerCase()).filter(Boolean);
+const adminEmails = (env: ApiEnv) => emailList(env.SJT_ADMIN_EMAILS);
+// Team members see only the launch board: no orders, customers, messages or settings.
+const teamEmails = (env: ApiEnv) => emailList(env.SJT_TEAM_EMAILS).filter((email) => !adminEmails(env).includes(email));
 
 async function currentEmail({ request, store }: Ctx) {
   const token = cookie(request, SESSION_COOKIE);
@@ -196,8 +201,10 @@ export async function handleApi(request: Request, env: ApiEnv, store?: Store, fi
     if (path.startsWith('/api/admin/')) {
       const email = await currentEmail(ctx);
       if (!email) return fail(401, 'Please sign in.');
+      const route = path.slice('/api/admin/'.length);
+      if (teamEmails(env).includes(email) && (route === 'tasks' || route.startsWith('tasks/'))) return taskRoute({ ...ctx, admin: email }, route.split('/')[1], method);
       if (!adminEmails(env).includes(email)) return fail(403, 'This account isn’t an admin.');
-      return admin({ ...ctx, admin: email }, path.slice('/api/admin/'.length), method);
+      return admin({ ...ctx, admin: email }, route, method);
     }
     return fail(404, 'Not found.');
   } catch (error) {
@@ -393,7 +400,7 @@ async function requestLink({ request, url, env, store }: Ctx) {
   if (recent.length >= 3) return fail(429, 'We’ve sent a few links already. Please check your email, or try again in 10 minutes.');
   // While the shop is closed only admins get a link. Everyone gets the same answer, so the
   // reply doesn't reveal which emails are admins.
-  if (!shopOpen(env) && !adminEmails(env).includes(email)) return json({ ok: true });
+  if (!shopOpen(env) && !adminEmails(env).includes(email) && !teamEmails(env).includes(email)) return json({ ok: true });
   const token = randomToken();
   const created = new Date();
   await store!.put<LoginToken>('loginTokens', await sha256(token), {
@@ -430,7 +437,7 @@ async function verifyLink({ request, url, store }: Ctx) {
 async function me(ctx: Ctx) {
   const email = await currentEmail(ctx);
   if (!email) return json({ signedIn: false });
-  return json({ signedIn: true, email, isAdmin: adminEmails(ctx.env).includes(email) });
+  return json({ signedIn: true, email, isAdmin: adminEmails(ctx.env).includes(email), isTeam: teamEmails(ctx.env).includes(email) });
 }
 
 async function logout(ctx: Ctx) {
@@ -721,6 +728,7 @@ async function admin(ctx: Ctx, route: string, method: string) {
   }
 
   if (section === 'recipes') return recipeRoute(ctx, id, method);
+  if (section === 'tasks') return taskRoute(ctx, id, method);
   if (section === 'health' && method === 'GET') return json(health(ctx));
 
   return fail(404, 'Not found.');
@@ -803,6 +811,83 @@ function lowStock(settings: ProductSettings) {
     else if (typeof setting.stock === 'number' && setting.stock <= LOW_STOCK) list.push({ id: product.id, name: product.name, left: setting.stock });
   }
   return list.sort((a, b) => a.left - b.left);
+}
+
+// ---------------------------------------------------------------- launch board
+
+const STATUS_NAMES = Object.fromEntries(TASK_STATUSES) as Record<string, string>;
+
+// Checks the fields a person can set on a task. Missing fields keep their current value.
+function taskFields(input: Partial<Task> | null, current?: Task): Partial<Task> | string {
+  const text = (value: unknown, max: number) => typeof value === 'string' ? value.replace(/\r/g, '').trim().slice(0, max) : undefined;
+  const out: Partial<Task> = {};
+  if (input?.title !== undefined) { const title = text(input.title, 140); if (!title) return 'Give the task a title.'; out.title = title; }
+  else if (!current) return 'Give the task a title.';
+  if (input?.milestone !== undefined) { if (!MILESTONES.some((item) => item.id === input.milestone)) return 'Choose a milestone.'; out.milestone = input.milestone; }
+  if (input?.status !== undefined) { if (!(input.status in STATUS_NAMES)) return 'Choose a status.'; out.status = input.status; }
+  if (input?.owner !== undefined) out.owner = text(input.owner, 40) || 'Unassigned';
+  if (input?.priority !== undefined) out.priority = input.priority === 'high' ? 'high' : 'normal';
+  if (input?.launchBlocker !== undefined) out.launchBlocker = input.launchBlocker === true;
+  if (input?.waitingOn !== undefined) out.waitingOn = text(input.waitingOn, 200) || undefined;
+  if (input?.notes !== undefined) out.notes = text(input.notes, 2000) || undefined;
+  if (input?.order !== undefined) { const order = Number(input.order); if (Number.isFinite(order)) out.order = order; }
+  return out;
+}
+
+async function taskRoute(ctx: Ctx, id: string | undefined, method: string) {
+  const store = ctx.store!;
+  if (id !== undefined && !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return fail(404, 'Not found.');
+  const time = now();
+  if (!id && method === 'GET') {
+    // The first time the board opens, it starts with the punch list (once, even if two open it together).
+    if (await store.update<{ at: string }>('meta', 'tasksSeeded', (seeded) => seeded ? undefined : { at: time })) {
+      for (const task of seedTasks(time)) await store.put('tasks', task.id, task);
+      return json({ tasks: await store.list<Task>('tasks') });
+    }
+    const tasks = await store.list<Task>('tasks');
+    // Someone else is adding the starting tasks right now: show the whole list, not half of it.
+    const seeded = await store.get<{ at: string }>('meta', 'tasksSeeded');
+    if (seeded && Date.now() - Date.parse(seeded.at) < 15_000) {
+      const have = new Set(tasks.map((task) => task.id));
+      tasks.push(...seedTasks(seeded.at).filter((task) => !have.has(task.id)));
+    }
+    return json({ tasks });
+  }
+  if (!id && method === 'POST') {
+    const fields = taskFields(await body<Partial<Task>>(ctx.request));
+    if (typeof fields === 'string') return fail(400, fields);
+    if ((await store.list<Task>('tasks')).length >= 500) return fail(400, 'The board is full (500 tasks). Delete some done ones first.');
+    const task: Task = { milestone: 'p3', status: 'todo', owner: 'Unassigned', priority: 'normal', launchBlocker: false, order: Date.now(), ...fields, title: fields.title!, id: randomToken(8), createdAt: time, updatedAt: time, updatedBy: ctx.admin! };
+    await store.put('tasks', task.id, task);
+    await audit(ctx, 'Task added', task.title, STATUS_NAMES[task.status]);
+    return json({ task });
+  }
+  if (id && method === 'PATCH') {
+    let before: Task | undefined;
+    let problem: string | undefined;
+    const input = await body<Partial<Task>>(ctx.request);
+    const task = await store.update<Task>('tasks', id, (current) => {
+      before = current;
+      if (!current) return undefined;
+      const fields = taskFields(input, current);
+      if (typeof fields === 'string') { problem = fields; return undefined; }
+      const next = { ...current, ...fields, updatedAt: time, updatedBy: ctx.admin! };
+      if (next.status !== 'blocked' && input?.waitingOn === undefined) delete next.waitingOn;
+      return next;
+    });
+    if (problem) return fail(400, problem);
+    if (!task || !before) return fail(404, 'Task not found.');
+    if (before.status !== task.status) await audit(ctx, 'Task', task.title, `${STATUS_NAMES[before.status]} → ${STATUS_NAMES[task.status]}`);
+    return json({ task });
+  }
+  if (id && method === 'DELETE') {
+    const task = await store.get<Task>('tasks', id);
+    if (!task) return fail(404, 'Task not found.');
+    await store.remove('tasks', id);
+    await audit(ctx, 'Task deleted', task.title);
+    return json({ ok: true });
+  }
+  return fail(405, 'Not allowed.');
 }
 
 // ---------------------------------------------------------------- recipe editor
