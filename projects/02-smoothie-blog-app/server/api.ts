@@ -5,6 +5,7 @@
 //   Accounts    POST /api/auth/request   POST /api/auth/verify   GET /api/auth/me   POST /api/auth/logout
 //               GET /api/account   PUT /api/account/profile   POST /api/orders/lookup
 //   Forms       POST /api/messages        Traffic   POST /api/track
+//   Uploads     POST /api/uploads (a design at print size, sent with the order)
 //   Admin       /api/admin/… (signed-in admins only: emails in SJT_ADMIN_EMAILS)
 //
 // Until launch, SJT_SHOP_OPEN is not 'true' and every customer address above answers
@@ -12,12 +13,14 @@
 
 import { products } from '../content/shop-catalog';
 import { GIFT_SET_ID, settingFor, type ProductSetting, type ProductSettings, type ProductStatus } from '../content/shop-pricing';
-import { checkOrder, createStripePayment, stripeMode, stripePaymentStatus, type CheckoutEnv, type CheckoutRequest } from './checkout';
+import { checkOrder, createStripePayment, createStripeRefund, stripeMode, stripePaymentStatus, type CheckoutEnv, type CheckoutRequest } from './checkout';
 import { emailConfigured, sendEmail, type EmailEnv } from './email';
 import {
-  MESSAGE_TOPICS, ORDER_STATUS_LABELS, publicOrder,
-  type Customer, type LoginToken, type Message, type MessageTopic, type Order, type OrderStatus, type Session, type Store, type TrafficDay,
+  MESSAGE_TOPICS, ORDER_STATUS_LABELS, publicMessage, publicOrder,
+  type AuditEntry, type Customer, type EmailRecord, type FileStore, type LoginToken, type Message, type MessageTopic, type Order, type OrderStatus,
+  type Session, type Store, type TrafficDay, type UploadRecord,
 } from './types';
+import { money } from '../content/shop-pricing';
 
 export type ApiEnv = CheckoutEnv & EmailEnv & {
   SJT_ADMIN_EMAILS?: string;
@@ -28,9 +31,9 @@ export type ApiEnv = CheckoutEnv & EmailEnv & {
 
 const shopOpen = (env: ApiEnv) => env.SJT_SHOP_OPEN === 'true';
 // Customer addresses that stay closed until launch. Sign-in stays open for admins only.
-const SHOP_ROUTES = ['/api/shop/', '/api/checkout/', '/api/orders/', '/api/messages', '/api/account'];
+const SHOP_ROUTES = ['/api/shop/', '/api/checkout/', '/api/orders/', '/api/messages', '/api/account', '/api/uploads'];
 
-type Ctx = { request: Request; url: URL; env: ApiEnv; store?: Store };
+type Ctx = { request: Request; url: URL; env: ApiEnv; store?: Store; files?: FileStore; admin?: string };
 
 const SESSION_COOKIE = 'sjt_session';
 const SESSION_DAYS = 30;
@@ -92,13 +95,60 @@ async function upsertCustomer(store: Store, email: string, change: Partial<Custo
   return customer;
 }
 
+// Sends an email and keeps a record of it. Without an email service on the dev server, the
+// email isn't sent but kept in full, so it can be read in admin (Emails) while testing.
+type EmailResult = 'sent' | 'preview' | 'failed';
+async function deliver(ctx: Ctx, to: string, subject: string, text: string, kind: string): Promise<EmailResult> {
+  const preview = !emailConfigured(ctx.env) && ctx.env.SJT_DEV_LOGIN_LINKS === 'true';
+  const result: EmailResult = preview ? 'preview' : (await sendEmail(ctx.env, to, subject, text)) ? 'sent' : 'failed';
+  if (ctx.store) {
+    const at = now();
+    const record: EmailRecord = { id: `${at.replace(/\D/g, '')}-${randomToken(4)}`, at, to, subject, kind, result, ...(preview ? { text } : {}) };
+    await ctx.store.put('emails', record.id, record);
+  }
+  return result;
+}
+
+const SIGNATURE = '\n\nSJT · Smoothies, Juices & Tea';
+
+function orderSummary(order: Order) {
+  const lines = order.lines.map((line) => {
+    const choices = Object.entries(line.choices).map(([name, value]) => `${name}: ${value}`).join(', ');
+    const gift = line.gift ? `\n    Items: ${line.gift.items.map((id) => products.find((item) => item.id === id)?.name || id).join(', ')}\n    Card to ${line.gift.card.to || '—'}, from ${line.gift.card.from || '—'}` : '';
+    return `  ${line.quantity} × ${line.name}${choices ? ` (${choices})` : ''}  ${money(line.lineTotal)}${line.designNote ? `\n    Design: ${line.designNote}` : ''}${gift}`;
+  }).join('\n');
+  return `${lines}\n\n  Subtotal ${money(order.subtotal)}\n  Shipping ${order.shipping ? money(order.shipping) : 'free'} (${order.shippingLabel})\n  Total ${money(order.total)}`;
+}
+
+// The customer's order confirmation, sent once when the order is paid.
+async function sendReceipt(ctx: Ctx, order: Order) {
+  if (order.receiptSentAt || !ctx.store) return;
+  const d = order.delivery;
+  const result = await deliver(ctx, order.email, `Your SJT order ${order.number} is confirmed`,
+    `Hello ${d.firstName},\n\nThank you for your order. We’ve got it and will start making it soon.${order.practice ? '\n\n(This was a practice order: nothing was charged.)' : ''}\n\nOrder ${order.number}\n\n${orderSummary(order)}\n\nDelivering to:\n  ${d.firstName} ${d.lastName}\n  ${[d.line1, d.line2, d.city, d.region, d.postcode, d.country].filter(Boolean).join(', ')}\n\n${order.arrival} (${order.shippingLabel.toLowerCase()} shipping).\n\nCheck your order any time at ${ctx.url.origin}/order-status with your order number and this email.${SIGNATURE}`,
+    'receipt');
+  if (result !== 'failed') await ctx.store.put('orders', order.number, { ...order, receiptSentAt: now() });
+}
+
+// Tells the admins something needs them: a new order or a new message.
+async function notifyAdmins(ctx: Ctx, subject: string, text: string, kind: string) {
+  for (const email of adminEmails(ctx.env)) await deliver(ctx, email, subject, `${text}\n\nOpen admin: ${ctx.url.origin}/admin${SIGNATURE}`, kind);
+}
+
+async function audit(ctx: Ctx, action: string, target: string, detail?: string) {
+  if (!ctx.store) return;
+  const at = now();
+  const entry: AuditEntry = { id: `${at.replace(/\D/g, '')}-${randomToken(4)}`, at, by: ctx.admin || 'system', action, target, ...(detail ? { detail: detail.slice(0, 300) } : {}) };
+  await ctx.store.put('audit', entry.id, entry);
+}
+
 // ---------------------------------------------------------------- router
 
-export async function handleApi(request: Request, env: ApiEnv, store?: Store): Promise<Response> {
+export async function handleApi(request: Request, env: ApiEnv, store?: Store, files?: FileStore): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '');
   const method = request.method;
-  const ctx: Ctx = { request, url, env, store };
+  const ctx: Ctx = { request, url, env, store, files };
 
   // Changes must come from SJT's own pages, as JSON (blocks forms posted from other sites).
   if (method !== 'GET' && method !== 'HEAD') {
@@ -131,12 +181,13 @@ export async function handleApi(request: Request, env: ApiEnv, store?: Store): P
     if (path === '/api/account/profile' && method === 'PUT') return saveProfile(ctx);
     if (path === '/api/orders/lookup' && method === 'POST') return lookupOrder(ctx);
     if (path === '/api/messages' && method === 'POST') return newMessage(ctx);
+    if (path === '/api/uploads' && method === 'POST') return upload(ctx);
 
     if (path.startsWith('/api/admin/')) {
       const email = await currentEmail(ctx);
       if (!email) return fail(401, 'Please sign in.');
       if (!adminEmails(env).includes(email)) return fail(403, 'This account isn’t an admin.');
-      return admin(ctx, path.slice('/api/admin/'.length), method);
+      return admin({ ...ctx, admin: email }, path.slice('/api/admin/'.length), method);
     }
     return fail(404, 'Not found.');
   } catch (error) {
@@ -161,7 +212,8 @@ function orderFrom(checked: NonNullable<Exclude<ReturnType<typeof checkOrder>, {
     lines: checked.order.lines.map((line, index) => {
       const sent = request.lines[index] || {};
       const thumb = typeof sent.thumb === 'string' && sent.thumb.startsWith('data:image/') && sent.thumb.length < 60_000 ? sent.thumb : undefined;
-      return { ...line, designNote: clean(sent.note, 300) || undefined, spec: sent.spec, thumb, usesOwnImages: Boolean(sent.usesOwnImages) };
+      const printFileId = typeof sent.printFileId === 'string' && /^[A-Za-z0-9_-]{8,40}$/.test(sent.printFileId) ? sent.printFileId : undefined;
+      return { ...line, designNote: clean(sent.note, 300) || undefined, spec: sent.spec, thumb, usesOwnImages: Boolean(sent.usesOwnImages), printFileId };
     }),
     subtotal: checked.order.subtotal, shipping: checked.order.shipping, total: checked.order.total, currency: 'usd',
     events: [{ at: time, status }],
@@ -169,6 +221,13 @@ function orderFrom(checked: NonNullable<Exclude<ReturnType<typeof checkOrder>, {
 }
 
 async function saveOrder(store: Store, order: Order, signedInAs?: string) {
+  // Print files: keep only ones that were really uploaded, and link them to this order.
+  for (const line of order.lines) {
+    if (!line.printFileId) continue;
+    const file = await store.get<UploadRecord>('uploads', line.printFileId);
+    if (!file || (file.orderNumber && file.orderNumber !== order.number)) { delete line.printFileId; continue; }
+    await store.put('uploads', file.id, { ...file, orderNumber: order.number });
+  }
   await store.put('orders', order.number, order);
   const existing = await store.get<Customer>('customers', order.email);
   // The first order's delivery address becomes the saved address, ready for next time, but
@@ -200,7 +259,8 @@ async function paymentIntent(ctx: Ctx) {
   return json({ clientSecret: payment.clientSecret, order: checked.order, testMode: mode === 'test' });
 }
 
-async function confirmPayment({ request, env, store }: Ctx) {
+async function confirmPayment(ctx: Ctx) {
+  const { request, env, store } = ctx;
   const input = await body<{ orderNumber?: string }>(request);
   if (!store) return json({ status: 'unknown' });
   const order = await store.get<Order>('orders', clean(input?.orderNumber, 20));
@@ -209,10 +269,21 @@ async function confirmPayment({ request, env, store }: Ctx) {
   const stripeStatus = await stripePaymentStatus(env, order.paymentId);
   if (stripeStatus === 'succeeded') {
     const time = now();
-    await store.put('orders', order.number, { ...order, status: 'paid', updatedAt: time, events: [...order.events, { at: time, status: 'paid' }] });
+    const paid: Order = { ...order, status: 'paid', updatedAt: time, events: [...order.events, { at: time, status: 'paid' }] };
+    await store.put('orders', order.number, paid);
+    await orderPlaced(ctx, paid);
     return json({ status: 'paid' });
   }
   return json({ status: stripeStatus === 'processing' ? 'processing' : 'awaiting-payment' });
+}
+
+// A paid order: the customer's receipt, and a note to the admins.
+async function orderPlaced(ctx: Ctx, order: Order) {
+  await sendReceipt(ctx, order);
+  const items = order.lines.reduce((sum, line) => sum + line.quantity, 0);
+  await notifyAdmins(ctx, `New SJT order ${order.number}: ${money(order.total)}${order.practice ? ' (practice)' : ''}`,
+    `${order.delivery.firstName} ${order.delivery.lastName} (${order.email}) ordered ${items} item${items === 1 ? '' : 's'}, ${money(order.total)}, ${order.shippingLabel}.\n\n${orderSummary(order)}${order.lines.some((line) => line.usesOwnImages && !line.printFileId) ? '\n\n⚠ A design uses the customer’s own image and its print file didn’t upload. Ask the customer for it.' : ''}`,
+    'admin-order');
 }
 
 // Lets the whole flow be tried on the dev server before Stripe is connected. Never saved on the
@@ -228,7 +299,9 @@ async function practiceOrder(ctx: Ctx) {
   if ('error' in checked) return fail(400, checked.error);
   if (store) {
     if (await store.get<Order>('orders', checked.orderNumber)) return fail(409, 'This order has already been placed.');
-    await saveOrder(store, { ...orderFrom(checked, input, 'paid'), practice: true }, await currentEmail(ctx));
+    const order: Order = { ...orderFrom(checked, input, 'paid'), practice: true };
+    await saveOrder(store, order, await currentEmail(ctx));
+    await orderPlaced(ctx, order);
   }
   return json({ ok: true, order: checked.order });
 }
@@ -316,12 +389,14 @@ async function logout(ctx: Ctx) {
 async function account(ctx: Ctx) {
   const email = await currentEmail(ctx);
   if (!email) return fail(401, 'Please sign in.');
-  const customer = await ctx.store!.get<Customer>('customers', email);
+  const { adminNote: _note, ...customer } = (await ctx.store!.get<Customer>('customers', email)) || { email };
+  const messages = (await ctx.store!.list<Message>('messages')).filter((message) => message.email === email)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(publicMessage);
   const orders = (await ctx.store!.list<Order>('orders'))
     .filter((order) => order.email === email && order.status !== 'awaiting-payment')
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .map(publicOrder);
-  return json({ email, isAdmin: adminEmails(ctx.env).includes(email), customer: customer || { email }, orders });
+  return json({ email, isAdmin: adminEmails(ctx.env).includes(email), customer, orders, messages });
 }
 
 async function saveProfile(ctx: Ctx) {
@@ -333,7 +408,7 @@ async function saveProfile(ctx: Ctx) {
     firstName: clean(a.firstName, 80), lastName: clean(a.lastName, 80), phone: clean(a.phone, 40), country: clean(a.country, 2),
     line1: clean(a.line1, 200), line2: clean(a.line2, 200), city: clean(a.city, 100), region: clean(a.region, 100), postcode: clean(a.postcode, 20),
   };
-  const customer = await upsertCustomer(ctx.store!, email, { name: clean(input?.name, 120) || undefined, address });
+  const { adminNote: _note, ...customer } = await upsertCustomer(ctx.store!, email, { name: clean(input?.name, 120) || undefined, address });
   return json({ customer });
 }
 
@@ -368,7 +443,35 @@ async function newMessage(ctx: Ctx) {
     rating: topic === 'feedback' && rating >= 1 && rating <= 5 ? Math.round(rating) : undefined, status: 'new',
   };
   await ctx.store!.put('messages', item.id, item);
+  await notifyAdmins(ctx, `New message: ${MESSAGE_TOPICS[topic]}${item.orderNumber ? ` (${item.orderNumber})` : ''}`,
+    `From ${item.name || item.email} (${item.email})${item.rating ? `, rating ${item.rating} of 5` : ''}:\n\n${message.slice(0, 1500)}`, 'admin-message');
   return json({ ok: true });
+}
+
+// ---------------------------------------------------------------- uploads
+
+const UPLOAD_TYPES: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
+const UPLOAD_MAX = 1_400_000; // bytes, after decoding
+
+// A customer's finished design at print size, sent when they add it to the bag. It's linked
+// to the order when they check out; ones never ordered are removed after 7 days.
+async function upload(ctx: Ctx) {
+  if (!ctx.store || !ctx.files) return fail(503, 'Uploads aren’t set up yet.', 'no-files');
+  const input = await body<{ dataUrl?: string }>(ctx.request);
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(input?.dataUrl || '');
+  if (!match) return fail(400, 'Send a JPEG, PNG or WebP image.');
+  const bytes = Uint8Array.from(atob(match[2]), (char) => char.charCodeAt(0));
+  if (bytes.length > UPLOAD_MAX) return fail(413, 'That design file is too large.');
+  // Check the file really is the image type it says (its first bytes).
+  const magic = { 'image/jpeg': [0xff, 0xd8, 0xff], 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/webp': [0x52, 0x49, 0x46, 0x46] }[match[1]]!;
+  if (!magic.every((byte, index) => bytes[index] === byte)) return fail(400, 'That file isn’t a valid image.');
+  // Flood guard: at most 60 files waiting for an order in any hour.
+  const waiting = (await ctx.store.list<UploadRecord>('uploads')).filter((item) => !item.orderNumber && Date.parse(item.createdAt) > Date.now() - 3_600_000);
+  if (waiting.length >= 60) return fail(429, 'Too many uploads right now. Please try again in a little while.');
+  const record: UploadRecord = { id: randomToken(16), createdAt: now(), type: match[1], bytes: bytes.length };
+  await ctx.files.put(record.id, bytes, record.type);
+  await ctx.store.put('uploads', record.id, record);
+  return json({ id: record.id });
 }
 
 // ---------------------------------------------------------------- admin
@@ -381,6 +484,7 @@ async function admin(ctx: Ctx, route: string, method: string) {
   if (id !== undefined && !/^[A-Za-z0-9_-]{1,40}$/.test(id)) return fail(404, 'Not found.');
 
   if (section === 'overview' && method === 'GET') {
+    await cleanUp(ctx);
     const [orders, customers, messages, traffic] = await Promise.all([
       store.list<Order>('orders'), store.list<Customer>('customers'), store.list<Message>('messages'), store.list<TrafficDay>('traffic'),
     ]);
@@ -397,6 +501,7 @@ async function admin(ctx: Ctx, route: string, method: string) {
       openMessages: messages.filter((message) => message.status !== 'closed').length,
       views7: traffic.filter((day) => day.date >= since(7).slice(0, 10)).reduce((sum, day) => sum + day.total, 0),
       recentOrders: placed.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5),
+      attention: needsAttention(placed, messages),
       health: health(ctx),
     });
   }
@@ -405,32 +510,66 @@ async function admin(ctx: Ctx, route: string, method: string) {
     const orders = (await store.list<Order>('orders')).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     return json({ orders, statuses: ORDER_STATUS_LABELS });
   }
+  if (section === 'orders' && id === 'bulk' && method === 'POST') {
+    const input = await body<{ numbers?: string[]; status?: OrderStatus; notify?: boolean }>(ctx.request);
+    const numbers = Array.isArray(input?.numbers) ? input.numbers.filter((item) => typeof item === 'string').slice(0, 100) : [];
+    if (!numbers.length || !input?.status) return fail(400, 'Choose orders and a status.');
+    const results: { number: string; ok: boolean; error?: string; notified?: boolean; order?: Order }[] = [];
+    for (const number of numbers) {
+      const order = await store.get<Order>('orders', number);
+      if (!order) { results.push({ number, ok: false, error: 'Not found' }); continue; }
+      const result = await updateOrder(ctx, order, { status: input.status, notify: input.notify });
+      results.push('error' in result ? { number, ok: false, error: result.error } : { number, ok: true, notified: result.notified, order: result.order });
+    }
+    return json({ results });
+  }
   if (section === 'orders' && id && method === 'PATCH') {
     const order = await store.get<Order>('orders', id);
     if (!order) return fail(404, 'Order not found.');
-    const input = await body<{ status?: OrderStatus; tracking?: { carrier?: string; number?: string; url?: string }; adminNote?: string; notify?: boolean }>(ctx.request);
-    const time = now();
-    const next: Order = { ...order, updatedAt: time };
-    if (input?.adminNote !== undefined) next.adminNote = clean(input.adminNote, 2000);
-    if (input?.tracking) {
-      const url = clean(input.tracking.url, 300);
-      next.tracking = { carrier: clean(input.tracking.carrier, 60), number: clean(input.tracking.number, 80), url: /^https:\/\//.test(url) ? url : undefined };
-    }
-    let notified = false;
-    if (input?.status && input.status !== order.status) {
-      if (!ORDER_FLOW.includes(input.status) || order.status === 'awaiting-payment') return fail(400, 'That status change isn’t allowed for this order.');
-      next.status = input.status;
-      next.events = [...order.events, { at: time, status: input.status }];
-      if (input.notify && ['shipped', 'delivered', 'cancelled', 'refunded'].includes(input.status)) {
-        const tracking = next.tracking?.number ? `\nTracking: ${next.tracking.carrier} ${next.tracking.number}${next.tracking.url ? `\n${next.tracking.url}` : ''}` : '';
-        notified = await sendEmail(ctx.env, order.email, `Your SJT order ${order.number}: ${ORDER_STATUS_LABELS[input.status].toLowerCase()}`,
-          `Hello ${order.delivery.firstName},\n\nYour SJT order ${order.number} is now: ${ORDER_STATUS_LABELS[input.status]}.${tracking}\n\nSee your order at ${ctx.url.origin}/order-status\n\nSJT · Smoothies, Juices & Tea`);
-      }
-    }
-    await store.put('orders', order.number, next);
-    return json({ order: next, notified });
+    const result = await updateOrder(ctx, order, (await body(ctx.request)) || {});
+    return 'error' in result ? fail(400, result.error) : json(result);
+  }
+  if (section === 'refund' && id && method === 'POST') {
+    const order = await store.get<Order>('orders', id);
+    if (!order) return fail(404, 'Order not found.');
+    const input = await body<{ amount?: number; cancel?: boolean; notify?: boolean; reason?: string }>(ctx.request);
+    return refundOrder(ctx, order, Math.round(Number(input?.amount)), Boolean(input?.cancel), input?.notify !== false, clean(input?.reason, 200));
+  }
+  if (section === 'print-file' && id && method === 'GET') {
+    const record = await store.get<UploadRecord>('uploads', id);
+    const file = record && ctx.files ? await ctx.files.get(id) : undefined;
+    if (!record || !file) return fail(404, 'File not found.');
+    const extension = UPLOAD_TYPES[record.type] || 'bin';
+    return new Response(file.data as unknown as BodyInit, { headers: {
+      'Content-Type': record.type, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff',
+      'Content-Disposition': `attachment; filename="${record.orderNumber || 'design'}-${id.slice(0, 6)}.${extension}"`,
+    } });
   }
 
+  if (section === 'customer' && !id && method === 'GET') {
+    const email = clean(ctx.url.searchParams.get('email'), 200).toLowerCase();
+    const customer = await store.get<Customer>('customers', email);
+    const orders = (await store.list<Order>('orders')).filter((order) => order.email === email && order.status !== 'awaiting-payment').sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const messages = (await store.list<Message>('messages')).filter((message) => message.email === email).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    if (!customer && !orders.length && !messages.length) return fail(404, 'Customer not found.');
+    const deleted = !customer && orders.length > 0 && orders.every((order) => order.customerDeleted);
+    return json({ customer: customer || { email, createdAt: orders[orders.length - 1]?.createdAt || now() }, isAdmin: adminEmails(ctx.env).includes(email), deleted, orders, messages });
+  }
+  if (section === 'customer' && id === 'note' && method === 'POST') {
+    const input = await body<{ email?: string; note?: string }>(ctx.request);
+    const email = clean(input?.email, 200).toLowerCase();
+    if (!(await store.get<Customer>('customers', email))) return fail(404, 'Customer not found.');
+    const customer = await upsertCustomer(store, email, { adminNote: clean(input?.note, 2000) || undefined });
+    await audit(ctx, 'Customer note', email);
+    return json({ customer });
+  }
+  if (section === 'customer' && id === 'delete' && method === 'POST') {
+    const input = await body<{ email?: string; confirm?: string }>(ctx.request);
+    const email = clean(input?.email, 200).toLowerCase();
+    if (!EMAIL.test(email) || clean(input?.confirm, 200).toLowerCase() !== email) return fail(400, 'Type the customer’s email to confirm.');
+    if (adminEmails(ctx.env).includes(email)) return fail(400, 'This is an admin email. Remove it from SJT_ADMIN_EMAILS first.');
+    return json(await deleteCustomer(ctx, email));
+  }
   if (section === 'customers' && method === 'GET') {
     const [customers, orders] = await Promise.all([store.list<Customer>('customers'), store.list<Order>('orders')]);
     const admins = adminEmails(ctx.env);
@@ -460,6 +599,7 @@ async function admin(ctx: Ctx, route: string, method: string) {
     if (status === 'available' && id !== GIFT_SET_ID && !(price >= 100 && price <= 100_000)) return fail(400, 'Set a price between $1 and $1,000 to make it available.');
     const setting: ProductSetting = { status, price: price >= 100 && price <= 100_000 ? Math.round(price) : undefined };
     await store.put('productSettings', id, { id, ...setting });
+    await audit(ctx, 'Product', id, `${status}${setting.price ? `, ${money(setting.price)}` : ''}`);
     return json({ product: { id, ...setting } });
   }
 
@@ -474,7 +614,30 @@ async function admin(ctx: Ctx, route: string, method: string) {
     if (input?.status && ['new', 'open', 'closed'].includes(input.status)) next.status = input.status;
     if (input?.adminNote !== undefined) next.adminNote = clean(input.adminNote, 2000);
     await store.put('messages', id, next);
+    if (next.status !== message.status) await audit(ctx, 'Message', message.email, `${message.status} → ${next.status}`);
     return json({ message: next });
+  }
+  if (section === 'reply' && id && method === 'POST') {
+    const message = await store.get<Message>('messages', id);
+    if (!message) return fail(404, 'Message not found.');
+    const input = await body<{ text?: string; close?: boolean }>(ctx.request);
+    const text = clean(input?.text, 6000);
+    if (text.length < 2) return fail(400, 'Write a reply first.');
+    const subject = `Re: ${MESSAGE_TOPICS[message.topic]}${message.orderNumber ? ` (${message.orderNumber})` : ''}`;
+    const quoted = message.message.split('\n').slice(0, 12).map((line) => `> ${line}`).join('\n');
+    const result = await deliver(ctx, message.email, subject, `Hello ${message.name || ''},\n\n${text}\n\nYou can see this conversation in your SJT account: ${ctx.url.origin}/account${SIGNATURE}\n\nYou wrote on ${message.createdAt.slice(0, 10)}:\n${quoted}`.replace('Hello ,', 'Hello,'), 'reply');
+    if (result === 'failed') return fail(502, 'The email couldn’t be sent, so the reply wasn’t saved. Try again.');
+    const next: Message = { ...message, status: input?.close ? 'closed' : 'open', replies: [...(message.replies || []), { at: now(), by: ctx.admin!, text, emailed: result === 'sent' }] };
+    await store.put('messages', id, next);
+    await audit(ctx, 'Reply', message.email, subject);
+    return json({ message: next, emailed: result });
+  }
+  if (section === 'emails' && method === 'GET') {
+    const emails = (await store.list<EmailRecord>('emails')).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 200);
+    return json({ emails, preview: !emailConfigured(ctx.env) && ctx.env.SJT_DEV_LOGIN_LINKS === 'true' });
+  }
+  if (section === 'activity' && method === 'GET') {
+    return json({ entries: (await store.list<AuditEntry>('audit')).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 300) });
   }
 
   if (section === 'traffic' && method === 'GET') {
@@ -487,9 +650,141 @@ async function admin(ctx: Ctx, route: string, method: string) {
   return fail(404, 'Not found.');
 }
 
-function health({ env, store }: Ctx) {
+type OrderChange = { status?: OrderStatus; tracking?: { carrier?: string; number?: string; url?: string }; adminNote?: string; notify?: boolean };
+
+async function updateOrder(ctx: Ctx, order: Order, input: OrderChange): Promise<{ order: Order; notified: boolean } | { error: string }> {
+  const time = now();
+  const next: Order = { ...order, updatedAt: time };
+  const changes: string[] = [];
+  if (input.adminNote !== undefined && clean(input.adminNote, 2000) !== (order.adminNote || '')) { next.adminNote = clean(input.adminNote, 2000); changes.push('note'); }
+  if (input.tracking) {
+    const url = clean(input.tracking.url, 300);
+    next.tracking = { carrier: clean(input.tracking.carrier, 60), number: clean(input.tracking.number, 80), url: /^https:\/\//.test(url) ? url : undefined };
+    if (next.tracking.number !== order.tracking?.number) changes.push(`tracking ${next.tracking.carrier} ${next.tracking.number}`.trim());
+  }
+  let notified = false;
+  if (input.status && input.status !== order.status) {
+    if (!ORDER_FLOW.includes(input.status) || order.status === 'awaiting-payment') return { error: 'That status change isn’t allowed for this order.' };
+    if (input.status === 'refunded' && !order.practice && order.paymentId && (order.refunded || 0) < order.total) return { error: 'Use Refund to send the money back first; the order is marked refunded when it’s done.' };
+    next.status = input.status;
+    next.events = [...order.events, { at: time, status: input.status }];
+    changes.push(`${ORDER_STATUS_LABELS[order.status]} → ${ORDER_STATUS_LABELS[input.status]}`);
+    if (input.notify && ['in-production', 'shipped', 'delivered', 'cancelled', 'refunded'].includes(input.status)) {
+      const tracking = next.tracking?.number ? `\nTracking: ${next.tracking.carrier} ${next.tracking.number}${next.tracking.url ? `\n${next.tracking.url}` : ''}` : '';
+      const lead = { 'in-production': 'We’ve started making your order.', shipped: 'Your order is on its way.', delivered: 'Your order has been delivered. We hope you love it.', cancelled: 'Your order has been cancelled.', refunded: 'Your order has been refunded.' }[input.status as 'shipped'];
+      notified = (await deliver(ctx, order.email, `Your SJT order ${order.number}: ${ORDER_STATUS_LABELS[input.status].toLowerCase()}`,
+        `Hello ${order.delivery.firstName},\n\n${lead}\n\nOrder ${order.number} is now: ${ORDER_STATUS_LABELS[input.status]}.${tracking}\n\nSee your order at ${ctx.url.origin}/order-status${SIGNATURE}`, `status-${input.status}`)) !== 'failed';
+    }
+  }
+  await ctx.store!.put('orders', order.number, next);
+  if (changes.length) await audit(ctx, 'Order', order.number, changes.join('; ') + (notified ? '; customer emailed' : ''));
+  return { order: next, notified };
+}
+
+// Sends money back through Stripe (or, for a practice order, just records it), then updates
+// the order: fully refunded orders become "Refunded" (or "Cancelled" if asked, before shipping).
+async function refundOrder(ctx: Ctx, order: Order, amount: number, cancel: boolean, notify: boolean, reason: string) {
+  const remaining = order.total - (order.refunded || 0);
+  if (order.status === 'awaiting-payment') return fail(400, 'This order hasn’t been paid.');
+  if (!(amount >= 1 && amount <= remaining)) return fail(400, `Enter an amount up to ${money(remaining)}.`);
+  let stripeId: string | undefined;
+  if (!order.practice) {
+    if (!order.paymentId || stripeMode(ctx.env) === 'none') return fail(400, 'This order has no Stripe payment to refund.');
+    if (order.testMode !== (stripeMode(ctx.env) === 'test')) return fail(400, 'This payment was made in a different Stripe mode. Refund it in the Stripe dashboard.');
+    const refund = await createStripeRefund(ctx.env, order.paymentId, amount, order.number);
+    if ('error' in refund) return fail(502, refund.error!);
+    stripeId = refund.id;
+  }
+  const time = now();
+  const refunded = (order.refunded || 0) + amount;
+  const full = refunded >= order.total;
+  const status: OrderStatus = full ? (cancel && !['shipped', 'delivered'].includes(order.status) ? 'cancelled' : 'refunded') : order.status;
+  const next: Order = {
+    ...order, updatedAt: time, refunded, status,
+    refunds: [...(order.refunds || []), { at: time, amount, by: ctx.admin!, ...(stripeId ? { stripeId } : {}), ...(reason ? { reason } : {}) }],
+    events: [...order.events, { at: time, status, note: full ? `Refunded ${money(amount)}` : `Partly refunded: ${money(amount)}` }],
+  };
+  await ctx.store!.put('orders', order.number, next);
+  await audit(ctx, 'Refund', order.number, `${money(amount)}${order.practice ? ' (practice, no money moved)' : ''}${reason ? ` · ${reason}` : ''}`);
+  let notified = false;
+  if (notify) {
+    notified = (await deliver(ctx, order.email, `Your SJT order ${order.number}: refund of ${money(amount)}`,
+      `Hello ${order.delivery.firstName},\n\nWe’ve refunded ${money(amount)} for order ${order.number}${full ? '' : ` (${money(order.total - refunded)} of the order wasn’t refunded)`}.${status === 'cancelled' ? ' The order has been cancelled.' : ''}\n\nThe money goes back to the card you paid with. Banks usually take 5–10 business days to show it.${reason ? `\n\nReason: ${reason}` : ''}${SIGNATURE}`, 'refund')) !== 'failed';
+  }
+  return json({ order: next, notified });
+}
+
+// What needs doing: shown at the top of the admin overview.
+function needsAttention(orders: Order[], messages: Message[]) {
+  const ago = (iso: string) => Date.now() - Date.parse(iso);
+  const hours = 3_600_000;
+  const lastPaid = (order: Order) => [...order.events].reverse().find((event) => event.status === 'paid')?.at || order.createdAt;
+  return {
+    waiting: orders.filter((order) => order.status === 'paid' && ago(lastPaid(order)) > 48 * hours).map((order) => ({ number: order.number, since: lastPaid(order), name: `${order.delivery.firstName} ${order.delivery.lastName}` })),
+    noTracking: orders.filter((order) => order.status === 'shipped' && !order.tracking?.number).map((order) => ({ number: order.number, name: `${order.delivery.firstName} ${order.delivery.lastName}` })),
+    missingFiles: orders.filter((order) => ['paid', 'in-production'].includes(order.status) && order.lines.some((line) => line.usesOwnImages && !line.printFileId)).map((order) => ({ number: order.number, name: `${order.delivery.firstName} ${order.delivery.lastName}` })),
+    unanswered: messages.filter((message) => message.status !== 'closed' && !message.replies?.length && ago(message.createdAt) > 24 * hours).map((message) => ({ id: message.id, since: message.createdAt, name: message.name || message.email, topic: MESSAGE_TOPICS[message.topic] })),
+  };
+}
+
+// Housekeeping, at most once an hour (run when admin opens the overview): checkouts never
+// paid for after 3 days, design files never ordered after 7 days, expired sign-ins.
+async function cleanUp(ctx: Ctx) {
+  const store = ctx.store!;
+  const last = await store.get<{ at: string }>('meta', 'cleanup');
+  if (last && Date.now() - Date.parse(last.at) < 3_600_000) return;
+  await store.put('meta', 'cleanup', { at: now() });
+  const older = (iso: string, days: number) => Date.now() - Date.parse(iso) > days * 86_400_000;
+  let abandoned = 0, files = 0;
+  for (const order of await store.list<Order>('orders')) {
+    if (order.status === 'awaiting-payment' && older(order.createdAt, 3)) {
+      // Stripe could still report it paid; check first when a key is set.
+      if (order.paymentId && stripeMode(ctx.env) !== 'none' && (await stripePaymentStatus(ctx.env, order.paymentId)) !== 'requires_payment_method') continue;
+      await store.remove('orders', order.number); abandoned += 1;
+    }
+  }
+  for (const upload of await store.list<UploadRecord>('uploads')) {
+    if (!upload.orderNumber && older(upload.createdAt, 7)) { await ctx.files?.remove(upload.id); await store.remove('uploads', upload.id); files += 1; }
+  }
+  for (const collection of ['sessions', 'loginTokens']) await removeWhere(store, collection, (item: { expiresAt: string }) => item.expiresAt < now());
+  if (abandoned || files) await audit({ ...ctx, admin: 'system' }, 'Cleanup', 'store', `${abandoned} unpaid checkout${abandoned === 1 ? '' : 's'}, ${files} unused design file${files === 1 ? '' : 's'} removed`);
+}
+
+async function removeWhere<T>(store: Store, collection: string, test: (item: T) => boolean) {
+  let removed = 0;
+  for (const [key, item] of await store.entries<T>(collection)) if (test(item)) { await store.remove(collection, key); removed += 1; }
+  return removed;
+}
+
+// A customer's request to delete their data. Their account, sign-ins, messages and emails go.
+// Orders are kept as tax records (name, address, what was bought and paid), with the phone
+// number, design files and design details removed.
+async function deleteCustomer(ctx: Ctx, email: string) {
+  const store = ctx.store!;
+  let messages = 0, orders = 0, emails = 0;
+  await store.remove('customers', email);
+  for (const message of await store.list<Message>('messages')) if (message.email === email) { await store.remove('messages', message.id); messages += 1; }
+  for (const record of await store.list<EmailRecord>('emails')) if (record.to === email) { await store.remove('emails', record.id); emails += 1; }
+  for (const order of await store.list<Order>('orders')) {
+    if (order.email !== email) continue;
+    for (const line of order.lines) if (line.printFileId) { await ctx.files?.remove(line.printFileId); await store.remove('uploads', line.printFileId); }
+    const { phone: _phone, ...delivery } = order.delivery;
+    await store.put('orders', order.number, {
+      ...order, delivery, customerDeleted: now(),
+      lines: order.lines.map(({ spec: _s, thumb: _t, printFileId: _p, designNote, ...line }) => ({ ...line, ...(designNote ? { designNote: 'Custom design (details deleted at the customer’s request)' } : {}) })),
+    });
+    orders += 1;
+  }
+  const sessions = await removeWhere(store, 'sessions', (item: { email: string }) => item.email === email);
+  await removeWhere(store, 'loginTokens', (item: { email: string }) => item.email === email);
+  await audit(ctx, 'Deleted customer data', email, `${messages} message${messages === 1 ? '' : 's'}, ${emails} email record${emails === 1 ? '' : 's'}, ${sessions} sign-in${sessions === 1 ? '' : 's'} removed; ${orders} order${orders === 1 ? '' : 's'} kept as tax records`);
+  return { ok: true, messages, emails, orders, sessions };
+}
+
+function health({ env, store, files }: Ctx) {
   return {
     store: store?.kind || 'None',
+    files: files?.kind || 'None',
     stripe: stripeMode(env),
     email: emailConfigured(env),
     devLoginLinks: env.SJT_DEV_LOGIN_LINKS === 'true',

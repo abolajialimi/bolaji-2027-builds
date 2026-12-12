@@ -25,7 +25,7 @@ export function OrderTracker({ order, children }: { order: PublicOrder; children
       <div>
         <span className="order-tracker-number">ORDER {order.number}</span>
         <strong>{stopped ? ORDER_STATUS_LABELS[order.status] : order.status === 'delivered' ? 'Delivered' : order.status === 'shipped' ? 'On its way' : order.status === 'awaiting-payment' ? 'Awaiting payment' : 'Being prepared'}</strong>
-        <span>Placed {dateText(order.createdAt)} · {money(order.total)}{order.practice ? ' · practice order, nothing charged' : ''}</span>
+        <span>Placed {dateText(order.createdAt)} · {money(order.total)}{order.practice ? ' · practice order, nothing charged' : ''}{order.refunded ? ` · ${money(order.refunded)} refunded` : ''}</span>
       </div>
     </header>
 

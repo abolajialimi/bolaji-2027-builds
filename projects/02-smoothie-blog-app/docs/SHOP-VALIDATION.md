@@ -146,21 +146,27 @@ Blockers:
    save the order.
 2. **Stripe webhook** (`payment_intent.succeeded`). It marks an order paid even if the
    customer closes the page before the confirmation loads.
-3. **Email service** (Resend) for sign-in links and shipping emails. Set `SJT_ADMIN_EMAILS` to
-   your email.
-4. **Rate limits at Cloudflare** for `/api/auth/request`, `/api/orders/lookup`,
-   `/api/messages` and `/api/track`, and Cloudflare Turnstile on the sign-in and support forms.
+3. **Email service** (Resend) for sign-in links, order confirmations, replies, refunds,
+   shipping emails and admin alerts. Set `SJT_ADMIN_EMAILS` to your email.
+4. **File storage** (a Cloudflare R2 bucket bound as `SJT_UPLOADS`) for design print files.
+5. **Rate limits at Cloudflare** for `/api/auth/request`, `/api/orders/lookup`,
+   `/api/messages`, `/api/uploads` and `/api/track`, and Cloudflare Turnstile on the sign-in and support forms.
    The current limits count per email, so they don't stop one person trying many emails.
 
 Recommended:
-5. **Record who made each admin change** in the order and message history, and add a support
-   role with fewer rights when staff join.
-6. **Clean-up job** for expired sessions and sign-in links.
+6. **A support role** with fewer rights when staff join. (Who changed what is now recorded in
+   admin's Activity.)
 7. **Security headers** (Content-Security-Policy, Referrer-Policy) in a Cloudflare `_headers`
    file.
 
 ## Repeating the check
 
 Run the permission check against `npm run dev` with test emails only, for example
-`admin@sjt.test` and `buyer@example.com`. Then delete `.data/sjt-dev.json` to clear the test
-data.
+`admin@sjt.test` and `buyer@example.com`. Then delete `.data/sjt-dev.json` and `.data/uploads/`
+to clear the test data.
+
+Admin tools added in December 2026 were checked the same way: a customer's account shows
+replies and refund amounts but no admin notes, admin emails or payment ids; print files
+download for admins only (403 for customers); a design file can't be attached to a second
+order; refunds above the amount left are refused; an admin's data can't be deleted; and
+deleting a customer keeps their orders without phone number or design files.

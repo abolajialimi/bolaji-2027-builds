@@ -11,7 +11,7 @@ import type { Delivery } from './types';
 export type { Delivery } from './types';
 export type CheckoutEnv = { STRIPE_SECRET_KEY?: string; SJT_ALLOW_LIVE_PAYMENTS?: string };
 
-export type CheckoutLine = OrderLineInput & { note?: string; spec?: unknown; thumb?: string; usesOwnImages?: boolean };
+export type CheckoutLine = OrderLineInput & { note?: string; spec?: unknown; thumb?: string; usesOwnImages?: boolean; printFileId?: string };
 export type CheckoutRequest = { orderNumber: string; delivery: Delivery; method: ShippingMethod; lines: CheckoutLine[] };
 export type PaymentResponse = { clientSecret: string; order: PricedOrder; testMode: boolean };
 
@@ -93,4 +93,19 @@ export async function stripePaymentStatus(env: CheckoutEnv, paymentId: string) {
   });
   const payload = await response.json().catch(() => ({})) as { status?: string };
   return response.ok ? payload.status : undefined;
+}
+
+// Refunds part or all of a payment. Stripe sends the money back to the customer's card.
+export async function createStripeRefund(env: CheckoutEnv, paymentId: string, amount: number, orderNumber: string) {
+  const params = new URLSearchParams({ payment_intent: paymentId, amount: String(amount), 'metadata[order_number]': orderNumber });
+  const response = await fetch('https://api.stripe.com/v1/refunds', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.STRIPE_SECRET_KEY!.trim()}`, 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': `${orderNumber}-${amount}-${Date.now()}` },
+    body: params,
+  });
+  const payload = await response.json().catch(() => ({})) as { id?: string; status?: string; error?: { message?: string } };
+  if (!response.ok || !payload.id || payload.status === 'failed' || payload.status === 'canceled') {
+    return { error: payload.error?.message || 'Stripe didn’t accept the refund. Nothing was refunded.' };
+  }
+  return { id: payload.id };
 }

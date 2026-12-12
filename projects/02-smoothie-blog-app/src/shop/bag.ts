@@ -11,7 +11,8 @@ export type BagItem = {
   productId: string;
   choices: Record<string, string>;
   spec?: DesignSpec;        // the design, without the customer's own images
-  usesOwnImages?: boolean;  // those images stay in the tab; print upload comes later
+  usesOwnImages?: boolean;  // the customer's images stay in the tab…
+  printFileId?: string;     // …but the finished design is uploaded for printing
   designNote?: string;      // short description, sent with the order
   thumb?: string;           // small picture of the design (data URL)
   gift?: GiftInput;         // a gift set: the items chosen and the card

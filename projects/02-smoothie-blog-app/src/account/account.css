@@ -82,3 +82,14 @@
   .order-steps small { display: none; }
 }
 .order-tracking a { color: #526b49; }
+
+/* Messages and replies */
+.account-messages { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 14px; }
+.account-messages > li { border: 1px solid #e3e1d6; padding: 16px 18px; background: #fffdf8; }
+.account-message-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; color: #354239; }
+.account-message-head span { color: #8b9385; font-size: 12px; }
+.account-message-text { margin: 8px 0 0; color: #5a6559; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.account-reply { margin-top: 12px; padding: 10px 14px; background: #f1f2e9; border-left: 2px solid #9aab87; }
+.account-reply span { color: #6f7c67; font: 10px 'DM Mono', monospace; letter-spacing: .4px; text-transform: uppercase; }
+.account-reply p { margin: 6px 0 0; color: #3f4f40; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.account-message-waiting { margin: 10px 0 0; color: #8b9385; font-size: 12px; }

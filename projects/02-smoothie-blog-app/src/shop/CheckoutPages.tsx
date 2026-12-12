@@ -88,7 +88,9 @@ export function BagPage({ onNavigate }: Nav) {
                 {item.designNote && <span className="bag-line-design">Design: {item.designNote}</span>}
                 {item.gift && <GiftSummary gift={item.gift} />}
                 {problem && <span className="bag-line-warning">{problem}</span>}
-                {item.usesOwnImages && <span className="bag-line-warning">Uses your own image. It isn’t saved with the order yet; uploading images for printing comes later.</span>}
+                {item.usesOwnImages && (item.printFileId
+                  ? <span className="bag-line-design">Your image is saved with this design for printing.</span>
+                  : <span className="bag-line-warning">Uses your own image, but the design file didn’t save. Open Edit design and press Update Bag to try again, or we’ll email you for it after you order.</span>)}
                 <div className="bag-line-actions">
                   <label>Quantity <select value={item.quantity} onChange={(event) => updateBagItem(item.lineId, { quantity: Number(event.target.value) })}>{Array.from({ length: MAX_QUANTITY }, (_, index) => <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label>
                   {item.spec && <a href={`/shop/${item.productId}?edit=${item.lineId}`} onClick={onNavigate}>Edit design</a>}
@@ -180,7 +182,7 @@ export function CheckoutPage({ onNavigate }: Nav) {
     try { return priceOrder(items.map(({ productId, choices, quantity }) => ({ productId, choices, quantity })), delivery.country, rates[method] ? method : 'standard', settings); }
     catch { return null; }
   }, [items, delivery.country, method, rates, settings]);
-  const linesForServer = () => items.map(({ productId, choices, quantity, designNote, spec, thumb, usesOwnImages, gift }) => ({ productId, choices, quantity, note: designNote, spec, thumb, usesOwnImages, gift }));
+  const linesForServer = () => items.map(({ productId, choices, quantity, designNote, spec, thumb, usesOwnImages, printFileId, gift }) => ({ productId, choices, quantity, note: designNote, spec, thumb, usesOwnImages, printFileId, gift }));
 
   // Ask the server piece for a payment once delivery and shipping are settled.
   useEffect(() => {

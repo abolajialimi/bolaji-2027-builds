@@ -3,7 +3,7 @@
 
 import { useEffect, useState, type FormEvent, type MouseEvent } from 'react';
 import { SHIP_COUNTRIES } from '../../content/shop-pricing';
-import type { Customer, Delivery, PublicOrder } from '../../server/types';
+import { MESSAGE_TOPICS, type Customer, type Delivery, type PublicMessage, type PublicOrder } from '../../server/types';
 import { api, refreshSession, signOut, useSession } from '../serverApi';
 import { addToBag } from '../shop/bag';
 import { productSetting, useProductSettings } from '../shop/settings';
@@ -80,14 +80,14 @@ export function SignInConfirm() {
 
 // ------------------------------------------------------------ account
 
-type AccountData = { email: string; isAdmin: boolean; customer: Customer; orders: PublicOrder[] };
+type AccountData = { email: string; isAdmin: boolean; customer: Customer; orders: PublicOrder[]; messages?: PublicMessage[] };
 
 export function AccountPage({ onNavigate }: Nav) {
   const session = useSession();
   const settings = useProductSettings();
   const [data, setData] = useState<AccountData | null>(null);
   const [error, setError] = useState('');
-  const [tab, setTab] = useState<'orders' | 'profile'>('orders');
+  const [tab, setTab] = useState<'orders' | 'messages' | 'profile'>(() => new URLSearchParams(window.location.search).get('tab') === 'messages' ? 'messages' : 'orders');
   useEffect(() => { document.title = 'My Account — SJT'; }, []);
 
   useEffect(() => {
@@ -129,6 +129,7 @@ export function AccountPage({ onNavigate }: Nav) {
       </div>
       <div className="account-tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'orders'} onClick={() => setTab('orders')}>Orders{data ? ` (${data.orders.length})` : ''}</button>
+        <button role="tab" aria-selected={tab === 'messages'} onClick={() => setTab('messages')}>Messages{data?.messages?.some((message) => message.replies?.length) ? ` (${data.messages.filter((message) => message.replies?.length).length} replied)` : ''}</button>
         <button role="tab" aria-selected={tab === 'profile'} onClick={() => setTab('profile')}>Profile &amp; address</button>
       </div>
       {error && <p className="checkout-error" role="alert">{error}</p>}
@@ -142,6 +143,14 @@ export function AccountPage({ onNavigate }: Nav) {
           </div>
         </OrderTracker>)
         : <div className="account-empty"><p>No orders yet.</p><a className="checkout-button" href="/shop" onClick={onNavigate}>Visit the shop</a></div>)}
+      {data && tab === 'messages' && (data.messages?.length
+        ? <ul className="account-messages">{data.messages.map((message) => <li key={message.id}>
+          <div className="account-message-head"><strong>{MESSAGE_TOPICS[message.topic]}{message.orderNumber ? ` · ${message.orderNumber}` : ''}</strong><span>{new Date(message.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span></div>
+          <p className="account-message-text">{message.message}</p>
+          {message.replies?.map((reply) => <div key={reply.at} className="account-reply"><span>SJT replied · {new Date(reply.at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span><p>{reply.text}</p></div>)}
+          {!message.replies?.length && <p className="account-message-waiting">{message.status === 'closed' ? 'Closed.' : 'We’ve got your message and will reply by email.'}</p>}
+        </li>)}</ul>
+        : <div className="account-empty"><p>No messages yet.</p><a className="checkout-button" href="/help/contact" onClick={onNavigate}>Contact SJT</a></div>)}
       {data && tab === 'profile' && <ProfileForm customer={data.customer} onSaved={(customer) => setData({ ...data, customer })} />}
     </div>
   </section>;

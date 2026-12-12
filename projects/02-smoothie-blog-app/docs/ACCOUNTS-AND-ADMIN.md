@@ -27,15 +27,17 @@ every admin request, not just the page.
 
 | Section | What you can do |
 |---|---|
-| Overview | Orders to make and ship, sales and orders in the last 30 days, open messages, customers, page views, recent orders, and warnings for anything not set up. |
-| Orders | Filter and search. Open an order to see the items, design, customer and address, then move it along (paid → being made → shipped → delivered, or cancelled/refunded), add the carrier and tracking number, choose whether to email the customer, and keep a private note. |
-| Customers | Everyone who has ordered or signed in: orders, amount spent, last order, last sign-in. |
+| Overview | **Needs attention** first: orders paid over 2 days ago and not started, messages with no reply after 24 hours, orders whose customer image is missing, and shipped orders without tracking (each opens the order or message). Then orders to make and ship, sales, open messages, customers, page views, recent orders, and warnings for anything not set up. |
+| Orders | Filter and search. Tick orders to **print packing slips**, **mark several as being made, shipped or delivered** (optionally emailing each customer), or **export a spreadsheet (CSV)**. Open an order to see the items, design, customer and address; **download the print file** of a design made with the customer's own image; move it along with tracking and a customer email; **refund** part or all of it through Stripe (practice orders: recorded only), optionally cancelling it; keep a private note; and see whether the order confirmation was emailed. |
+| Customers | Everyone who has ordered or signed in. Open one for their orders, messages, saved address and a private note, and to **delete their data** when they ask (their account, address, messages, email records and sign-ins go; orders stay as tax records without phone number or design files). |
 | Products | Make each product **Available**, **Coming soon** or **Hidden**, and set its price. The shop and checkout follow these straight away, and the server refuses to sell hidden or coming-soon products. |
-| Inbox | Support, returns, product questions and advertising enquiries. Reply by email, mark done, keep a private note. |
+| Inbox | Support, returns, product questions and advertising enquiries. **Reply from here**: the reply is emailed to the customer and kept with the message and in their account (Messages tab). Mark done, keep a private note. |
 | Feedback | Feedback messages with the average star rating. |
+| Emails | Every email the site sent (order confirmations, replies, refunds, status updates, admin alerts; not sign-in links). On your Mac nothing is really sent, so each email is kept in full here to read. |
 | Traffic | Page views for the last 30 days, top pages and referring sites, counted without cookies or personal data. |
 | Blog | Every recipe, published or draft. Recipes are still edited as files in `content/recipes/`. |
 | Social & email | Which social profiles, newsletter and contact addresses are set up. |
+| Activity | Who changed what: order updates, refunds, replies, products and prices, customer notes and deletions, and automatic cleanups. |
 | System health | Database, payments, email service, admins, map and newsletter: what's connected and what isn't. |
 
 ## Trying it on your Mac
@@ -46,7 +48,24 @@ every admin request, not just the page.
    email service set up, the link shows on the page instead of being emailed. Then press **Sign in**.
 3. Place a practice order in the shop, then manage it in admin.
 
-Local data is kept in `.data/sjt-dev.json`, which is never committed. Delete it to start fresh.
+Local data is kept in `.data/sjt-dev.json`, and design print files in `.data/uploads/`; neither is committed. Delete them to start fresh.
+
+### What's sent and when
+
+| Email | To | When |
+|---|---|---|
+| Order confirmation | Customer | When the order is paid (once) |
+| New order | Every admin | When an order is paid |
+| New message | Every admin | When a customer sends a message |
+| Reply | Customer | When you reply in the inbox |
+| Refund | Customer | When you refund (if ticked) |
+| Being made, shipped, delivered, cancelled | Customer | When you change the status (if ticked) |
+
+### Housekeeping
+
+When admin's overview opens (at most once an hour) the server removes checkouts never paid
+for after 3 days (after checking with Stripe), design files never ordered after 7 days, and
+expired sign-ins. Each cleanup is listed in Activity.
 
 ## Before going live
 
@@ -61,7 +80,12 @@ Local data is kept in `.data/sjt-dev.json`, which is never committed. Delete it 
    (see docs/SHOP-VALIDATION.md).
 4. **Review the drafts**: shipping and returns policies, and the new privacy page sections.
 5. **Stripe webhook** to record payments that finish after the customer leaves the page
-   (see `docs/CHECKOUT.md`).
+   (see `docs/CHECKOUT.md`). Until then, a receipt is sent when the order page confirms payment.
+6. **File storage for design print files.** Create a Cloudflare R2 bucket and bind it to the
+   Pages project as `SJT_UPLOADS`. Without it, designs made with a customer's own image can't
+   be saved, and admin lists those orders under Needs attention.
+7. **Reply address (optional).** Set `SJT_EMAIL_REPLY_TO` if customers' replies to emails
+   should go somewhere other than the From address.
 
 ## Where the code is
 

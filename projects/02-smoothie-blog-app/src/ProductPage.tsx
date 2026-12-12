@@ -10,6 +10,7 @@ import { productSetting, useProductSettings } from './shop/settings';
 import { addToBag, bagCount, bagItem, updateBagItem, useBag, type BagItem } from './shop/bag';
 import { PATTERNS, patternById } from './studio/patterns';
 import { STICKERS } from './studio/stickers';
+import { api } from './serverApi';
 
 // The 3D preview is loaded only when a page needs it, so the rest of SJT stays light.
 const DesignViewer = lazy(() => import('./DesignViewer'));
@@ -43,6 +44,30 @@ function designThumb(kind: PreviewKind, spec: DesignSpec) {
   try { return canvas.toDataURL('image/jpeg', 0.8); } catch { return undefined; }
 }
 
+// The finished design at print size, for printing. Only made for designs with the customer's
+// own images: SJT can rebuild every other design from its description.
+function printFile(kind: PreviewKind, spec: DesignSpec) {
+  const area = PRINT_AREAS[kind];
+  const canvas = document.createElement('canvas');
+  canvas.width = area.w;
+  canvas.height = area.h;
+  renderDesign(canvas, spec);
+  try {
+    for (const quality of [0.92, 0.82, 0.7]) {
+      const file = canvas.toDataURL('image/jpeg', quality);
+      if (file.length < 1_800_000) return file;
+    }
+  } catch { /* the canvas couldn't be read */ }
+  return undefined;
+}
+
+async function uploadPrintFile(kind: PreviewKind, spec: DesignSpec) {
+  const dataUrl = printFile(kind, spec);
+  if (!dataUrl) return undefined;
+  const result = await api<{ id: string }>('/api/uploads', { body: { dataUrl } });
+  return result.ok ? result.data.id : undefined;
+}
+
 const usesOwnImages = (spec: DesignSpec) => spec.background.type === 'image'
   || (spec.background.type === 'build' && spec.background.motif.kind === 'image')
   || spec.items.some((item) => item.type === 'image');
@@ -72,6 +97,7 @@ export function ProductPage({ product, onNavigate }: Props) {
   const price = setting.status === 'available' ? setting.price : undefined;
   const bag = useBag();
   const [added, setAdded] = useState<BagItem | null>(null);
+  const [savingDesign, setSavingDesign] = useState(false);
   useEffect(() => {
     if (!added) return;
     const id = window.setTimeout(() => setAdded(null), 9000);
@@ -111,14 +137,20 @@ export function ProductPage({ product, onNavigate }: Props) {
     };
   }
 
-  function onAdd() {
+  async function onAdd() {
+    const line = bagLine();
+    if (line.usesOwnImages && details.preview) {
+      setSavingDesign(true);
+      line.printFileId = await uploadPrintFile(details.preview, spec);
+      setSavingDesign(false);
+    }
     if (editing) {
-      updateBagItem(editing.lineId, bagLine());
+      updateBagItem(editing.lineId, line);
       history.pushState({ scrollY: 0 }, '', '/shop/bag');
       window.dispatchEvent(new PopStateEvent('popstate'));
       return;
     }
-    setAdded(addToBag(bagLine()));
+    setAdded(addToBag(line));
   }
 
   const showViewer = designable && !viewerFailed;
@@ -161,7 +193,7 @@ export function ProductPage({ product, onNavigate }: Props) {
         {designable && details.preview && <DesignStudio kind={details.preview} spec={spec} onChange={setSpec} selected={selected} onSelect={setSelected} images={images} onImagesChange={setImages} />}
 
         {price
-          ? <button className="product-buy" type="button" onClick={onAdd}>{editing ? 'Update Bag' : 'Add to Bag'}</button>
+          ? <button className="product-buy" type="button" onClick={() => void onAdd()} disabled={savingDesign}>{savingDesign ? 'Saving your design…' : editing ? 'Update Bag' : 'Add to Bag'}</button>
           : <button className="product-buy" type="button" disabled>{setting.status === 'hidden' ? 'Not available right now' : `Coming soon · ${details.launch}`}</button>}
         {editing && <p className="product-editing-note">Editing an item in your bag. <a href="/shop/bag" onClick={onNavigate}>Back to bag</a></p>}
         <NewsletterSignup variant="inline" />

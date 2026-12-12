@@ -6,7 +6,7 @@ import { loadRecipes } from './content/recipe-content';
 import { recipePageHtml, sitemapXml } from './content/recipe-pages';
 import { products } from './content/shop-catalog';
 import { handleApi, type ApiEnv } from './server/api';
-import { fileStore } from './server/store-file';
+import { fileStore, localFiles } from './server/store-file';
 import type { Connect } from 'vite';
 
 const RECIPES_DIR = fileURLToPath(new URL('./content/recipes', import.meta.url));
@@ -105,6 +105,7 @@ function sjtProductStills(root: string): Plugin {
 // database file. On Cloudflare Pages the same code runs from functions/api/[[path]].ts.
 function sjtApi(env: ApiEnv, dataFile: string): Plugin {
   const store = fileStore(dataFile);
+  const files = localFiles(dataFile.replace(/[^/]+$/, 'uploads'));
   const handler: Connect.NextHandleFunction = (req, res, next) => {
     if (!req.url?.startsWith('/api/')) return next();
     const chunks: Buffer[] = [];
@@ -115,7 +116,7 @@ function sjtApi(env: ApiEnv, dataFile: string): Plugin {
       for (const [name, value] of Object.entries(req.headers)) if (typeof value === 'string') headers.set(name, value);
       const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
       const request = new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers, body: hasBody ? Buffer.concat(chunks) : undefined });
-      const response = await handleApi(request, env, store);
+      const response = await handleApi(request, env, store, files);
       res.statusCode = response.status;
       response.headers.forEach((value, name) => { if (name !== 'set-cookie') res.setHeader(name, value); });
       const cookies = response.headers.getSetCookie();

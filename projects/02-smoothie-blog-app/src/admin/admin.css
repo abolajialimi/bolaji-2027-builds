@@ -113,3 +113,60 @@ button.admin-tile:hover { border-color: #26332a; }
   .admin-checklist li { grid-template-columns: 20px minmax(0, 1fr); }
   .admin-checklist em, .admin-checklist a { grid-column: 2; }
 }
+
+/* Needs attention */
+.admin-attention { margin: 0 0 24px; padding: 16px 18px; border: 1px solid #e6c9a8; background: #fdf6ec; }
+.admin-attention h2 { margin: 0 0 10px; }
+.admin-attention-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; }
+.admin-attention-group h3 { margin: 0; font: 600 13px 'DM Sans', sans-serif; color: #6b4a2e; }
+.admin-attention-group h3 b { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: #b9674e; color: #fff; font-size: 11px; text-align: center; }
+.admin-attention-group p { margin: 2px 0 6px; font-size: 12px; }
+.admin-attention-group ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.admin-attention-group li { display: flex; gap: 8px; align-items: baseline; }
+.admin-attention-group li button { border: 0; background: none; padding: 0; color: #455a3f; text-decoration: underline; cursor: pointer; font: 13px 'DM Sans', sans-serif; text-align: left; }
+.admin-attention-group li small { color: #9a8b78; font-size: 11px; }
+.admin-all-clear { margin: 0 0 20px; color: #4f7a52; font-size: 14px; }
+
+/* Orders: bulk, files, refunds */
+.admin-bulk { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 0 0 12px; padding: 10px 14px; background: #eef1e7; position: sticky; top: 0; z-index: 2; }
+.admin-bulk label { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.admin-flag { color: #b9674e; }
+.admin-files ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.admin-files { margin-top: 14px; }
+.admin-refund { margin: 10px 0 4px; padding: 12px; background: #faf4ef; border: 1px solid #ecdccf; }
+.admin-confirm { margin: 10px 0; padding: 12px; background: #fff7f2; border: 1px solid #e8c3b4; display: grid; gap: 8px; justify-items: start; }
+.admin-confirm p { margin: 0; font-size: 13px; color: #5d4033; }
+.danger.admin-primary, .admin-primary.danger { background: #a2533f; border-color: #a2533f; }
+.danger.admin-secondary, .admin-secondary.danger { color: #a2533f; border-color: #dfb8aa; }
+.admin-table tr.static { cursor: default; }
+
+/* Inbox replies */
+.admin-message-from { margin: 0 0 6px; color: #8b9385; font-size: 12px; }
+.admin-reply { margin: 10px 0; padding: 10px 14px; background: #eef1e7; border-left: 2px solid #8ea37f; }
+.admin-reply span { color: #6f7c67; font-size: 11px; }
+.admin-reply p { margin: 4px 0 0; white-space: pre-wrap; font-size: 14px; }
+.admin-reply-box { margin-top: 12px; }
+.admin-email-text { margin: 0; padding: 14px 16px; background: #fbfaf5; border-top: 1px solid #ebe9e0; white-space: pre-wrap; font: 12px/1.6 'DM Mono', monospace; color: #3f4a3e; overflow-x: auto; }
+
+/* Packing slips: only when printing */
+.admin-print { display: none; }
+@media print {
+  @page { margin: 14mm; }
+  body * { visibility: hidden !important; }
+  .admin-print, .admin-print * { visibility: visible !important; }
+  .admin-print { display: block !important; position: absolute; left: 0; top: 0; width: 100%; color: #000; font: 11pt/1.45 'DM Sans', Arial, sans-serif; }
+  .packing-slip { page-break-after: always; break-after: page; }
+  .packing-slip:last-child { page-break-after: auto; break-after: auto; }
+  .packing-slip header { display: flex; justify-content: space-between; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 14px; }
+  .packing-slip header div { display: grid; gap: 2px; }
+  .packing-slip header div:last-child { text-align: right; }
+  .packing-slip header strong { font-size: 16pt; }
+  .slip-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 14px; }
+  .packing-slip h3 { margin: 0 0 4px; font-size: 9pt; letter-spacing: .5px; text-transform: uppercase; }
+  .packing-slip p { margin: 0 0 8px; }
+  .packing-slip table { width: 100%; border-collapse: collapse; }
+  .packing-slip th, .packing-slip td { border-bottom: 1px solid #999; padding: 6px 4px; text-align: left; vertical-align: top; }
+  .slip-check { font-size: 14pt; width: 24px; }
+  .slip-gift blockquote { margin: 4px 0 0; padding: 6px 10px; border-left: 2px solid #000; font-style: italic; }
+  .packing-slip footer { margin-top: 18px; font-size: 9pt; color: #333; }
+}
