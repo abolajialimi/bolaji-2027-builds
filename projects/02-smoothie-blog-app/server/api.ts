@@ -126,12 +126,16 @@ function orderSummary(order: Order) {
 
 // The customer's order confirmation, sent once when the order is paid.
 async function sendReceipt(ctx: Ctx, order: Order) {
-  if (order.receiptSentAt || !ctx.store) return;
+  if (!ctx.store) return;
+  // Claim the receipt first, so two requests confirming the same order send it once.
+  const claimed = await ctx.store.update<Order>('orders', order.number, (current) => current && !current.receiptSentAt ? { ...current, receiptSentAt: now() } : undefined);
+  if (!claimed) return;
   const d = order.delivery;
   const result = await deliver(ctx, order.email, `Your SJT order ${order.number} is confirmed`,
     `Hello ${d.firstName},\n\nThank you for your order. We’ve got it and will start making it soon.${order.practice ? '\n\n(This was a practice order: nothing was charged.)' : ''}\n\nOrder ${order.number}\n\n${orderSummary(order)}\n\nDelivering to:\n  ${d.firstName} ${d.lastName}\n  ${[d.line1, d.line2, d.city, d.region, d.postcode, d.country].filter(Boolean).join(', ')}\n\n${order.arrival} (${order.shippingLabel.toLowerCase()} shipping).\n\nCheck your order any time at ${ctx.url.origin}/order-status with your order number and this email.${SIGNATURE}`,
     'receipt');
-  if (result !== 'failed') await ctx.store.put('orders', order.number, { ...order, receiptSentAt: now() });
+  // Not sent: free the claim so a later confirmation can try again.
+  if (result === 'failed') await ctx.store.update<Order>('orders', order.number, (current) => current ? { ...current, receiptSentAt: undefined } : undefined);
 }
 
 // Tells the admins something needs them: a new order or a new message.
@@ -275,9 +279,11 @@ async function confirmPayment(ctx: Ctx) {
   const stripeStatus = await stripePaymentStatus(env, order.paymentId);
   if (stripeStatus === 'succeeded') {
     const time = now();
-    const paid: Order = { ...order, status: 'paid', updatedAt: time, events: [...order.events, { at: time, status: 'paid' }] };
-    await store.put('orders', order.number, paid);
-    await orderPlaced(ctx, paid);
+    // Only the request that moves it from awaiting payment to paid carries on (the order page
+    // and Stripe's webhook may both confirm the same payment).
+    const paid = await store.update<Order>('orders', order.number, (current) => current?.status === 'awaiting-payment'
+      ? { ...current, status: 'paid', updatedAt: time, events: [...current.events, { at: time, status: 'paid' }] } : undefined);
+    if (paid) await orderPlaced(ctx, paid);
     return json({ status: 'paid' });
   }
   return json({ status: stripeStatus === 'processing' ? 'processing' : 'awaiting-payment' });
@@ -290,31 +296,34 @@ async function adjustStock(ctx: Ctx, order: Order, sign: 1 | -1) {
   const settings = await productSettings(store);
   const changed: string[] = [];
   for (const need of stockNeeds(order.lines, settings).values()) {
-    const saved = await store.get<ProductSetting & { id: string }>('productSettings', need.productId);
+    const saved = await store.update<ProductSetting & { id: string }>('productSettings', need.productId, (current) => {
+      if (!current) return undefined;
+      if (current.optionStock) {
+        if (need.value === undefined || !(need.value in current.optionStock.counts)) return undefined;
+        return { ...current, optionStock: { ...current.optionStock, counts: { ...current.optionStock.counts, [need.value]: current.optionStock.counts[need.value] + sign * need.quantity } } };
+      }
+      return typeof current.stock === 'number' ? { ...current, stock: current.stock + sign * need.quantity } : undefined;
+    });
     if (!saved) continue;
-    if (saved.optionStock) {
-      if (need.value === undefined || !(need.value in saved.optionStock.counts)) continue;
-      saved.optionStock.counts[need.value] += sign * need.quantity;
-    } else if (typeof saved.stock === 'number') {
-      saved.stock += sign * need.quantity;
-    } else continue;
-    await store.put('productSettings', need.productId, saved);
     changed.push(`${need.productId}${need.value ? ` (${need.value})` : ''} ${sign > 0 ? '+' : '−'}${need.quantity}`);
   }
   if (changed.length) await audit({ ...ctx, admin: ctx.admin || 'system' }, sign > 0 ? 'Stock returned' : 'Stock taken', order.number, changed.join(', '));
 }
 
+// Each is claimed on the order first, so stock is taken once and returned once, however many
+// requests arrive together.
 async function takeStock(ctx: Ctx, order: Order) {
-  if (order.stockTaken || !ctx.store) return order;
+  if (!ctx.store) return order;
+  const claimed = await ctx.store.update<Order>('orders', order.number, (current) => current && !current.stockTaken ? { ...current, stockTaken: true } : undefined);
+  if (!claimed) return { ...order, stockTaken: true };
   await adjustStock(ctx, order, -1);
-  const next = { ...order, stockTaken: true };
-  await ctx.store.put('orders', order.number, next);
-  return next;
+  return claimed;
 }
 
 async function returnStock(ctx: Ctx, order: Order) {
-  if (!order.stockTaken || order.stockReturned) return order;
-  await adjustStock(ctx, order, 1);
+  if (!order.stockTaken || order.stockReturned || !ctx.store) return order;
+  const claimed = await ctx.store.update<Order>('orders', order.number, (current) => current?.stockTaken && !current.stockReturned ? { ...current, stockReturned: true } : undefined);
+  if (claimed) await adjustStock(ctx, order, 1);
   return { ...order, stockReturned: true };
 }
 
@@ -360,11 +369,15 @@ async function track({ request, store }: Ctx) {
   let ref = '';
   try { ref = input?.ref ? new URL(input.ref).hostname.replace(/^www\./, '') : ''; } catch { /* not a web address */ }
   const date = now().slice(0, 10);
-  const day = (await store.get<TrafficDay>('traffic', date)) || { date, total: 0, views: {}, refs: {} };
-  day.total += 1;
-  day.views[path] = (day.views[path] || 0) + 1;
-  if (ref && ref !== new URL(request.url).hostname) day.refs[ref] = (day.refs[ref] || 0) + 1;
-  await store.put('traffic', date, day);
+  const host = new URL(request.url).hostname;
+  await store.update<TrafficDay>('traffic', date, (current) => {
+    const day = current || { date, total: 0, views: {}, refs: {} };
+    return {
+      ...day, total: day.total + 1,
+      views: { ...day.views, [path]: (day.views[path] || 0) + 1 },
+      refs: ref && ref !== host ? { ...day.refs, [ref]: (day.refs[ref] || 0) + 1 } : day.refs,
+    };
+  });
   return new Response(null, { status: 204 });
 }
 
@@ -860,9 +873,9 @@ function needsAttention(orders: Order[], messages: Message[]) {
 // paid for after 3 days, design files never ordered after 7 days, expired sign-ins.
 async function cleanUp(ctx: Ctx) {
   const store = ctx.store!;
-  const last = await store.get<{ at: string }>('meta', 'cleanup');
-  if (last && Date.now() - Date.parse(last.at) < 3_600_000) return;
-  await store.put('meta', 'cleanup', { at: now() });
+  // Claimed in one step, so two admins opening the overview together don't both clean up.
+  const claimed = await store.update<{ at: string }>('meta', 'cleanup', (last) => last && Date.now() - Date.parse(last.at) < 3_600_000 ? undefined : { at: now() });
+  if (!claimed) return;
   const older = (iso: string, days: number) => Date.now() - Date.parse(iso) > days * 86_400_000;
   let abandoned = 0, files = 0;
   for (const order of await store.list<Order>('orders')) {

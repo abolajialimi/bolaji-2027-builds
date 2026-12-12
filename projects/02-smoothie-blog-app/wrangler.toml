@@ -1,0 +1,19 @@
+# Cloudflare Pages settings for SJT. Build: `npm run build` (output: dist). The server code is
+# functions/api/[[path]].ts. Secrets (Stripe, Resend, admin emails, GitHub) are set in the
+# Pages project, never here. See docs/DATABASE.md.
+name = "sjt"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-01"
+
+# Accounts, orders, messages, stock and the rest. Create it with `npx wrangler d1 create sjt`
+# and paste the database_id it prints below (the id isn't secret).
+[[d1_databases]]
+binding = "SJT_DB"
+database_name = "sjt"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Customers' design files. Create it with `npx wrangler r2 bucket create sjt-uploads`.
+[[r2_buckets]]
+binding = "SJT_UPLOADS"
+bucket_name = "sjt-uploads"

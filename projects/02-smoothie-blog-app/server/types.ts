@@ -140,6 +140,10 @@ export interface Store {
   remove(collection: string, id: string): Promise<void>;
   list<T>(collection: string): Promise<T[]>;
   entries<T>(collection: string): Promise<[string, T][]>; // with each record's key
+  // Reads one record, changes it and saves it, as one step: if another request saved it in
+  // between, it reads again and retries, so no change is lost. change returns the new record,
+  // or undefined to leave it as it is. Resolves to the saved record, or undefined if unchanged.
+  update<T>(collection: string, id: string, change: (current: T | undefined) => T | undefined): Promise<T | undefined>;
 }
 
 // Where recipe files are read and saved by admin's recipe editor: the content/recipes folder

@@ -27,6 +27,17 @@ export function fileStore(path: string): Store {
     async remove(collection: string, id: string) { const all = load(); if (all[collection]) { delete all[collection][id]; save(); } },
     async list<T>(collection: string) { return Object.values(load()[collection] || {}) as T[]; },
     async entries<T>(collection: string) { return Object.entries(load()[collection] || {}) as [string, T][]; },
+    // One process, no awaits between read and write: already a single step.
+    async update<T>(collection: string, id: string, change: (current: T | undefined) => T | undefined) {
+      if (id === '__proto__') throw new Error('Bad id');
+      const all = load();
+      const items = all[collection];
+      const next = change((items && Object.prototype.hasOwnProperty.call(items, id) ? items[id] : undefined) as T | undefined);
+      if (next === undefined) return undefined;
+      (all[collection] ??= {})[id] = next;
+      save();
+      return next;
+    },
   };
 }
 

@@ -25,3 +25,10 @@ DerivedData/
 *.db
 # Local SJT dev database (accounts, orders, messages)
 .data/
+
+# Cloudflare wrangler: local D1/R2 copies and local secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+# D1 backups hold customer data: keep them off GitHub
+backups/

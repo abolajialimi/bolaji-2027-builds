@@ -141,9 +141,9 @@ Checked with the switch closed and open:
 ## Before launch
 
 Blockers:
-1. **Hosted database** (Cloudflare D1 or Supabase), written to the `Store` interface in
-   `server/types.ts`. Without it, the live site can take a Stripe payment but has nowhere to
-   save the order.
+1. **Database:** Cloudflare D1 is written and tested locally (`docs/DATABASE.md`); create it in
+   Cloudflare and bind it as `SJT_DB`. Without it, the live site can take a Stripe payment but
+   has nowhere to save the order.
 2. **Stripe webhook** (`payment_intent.succeeded`). It marks an order paid even if the
    customer closes the page before the confirmation loads.
 3. **Email service** (Resend) for sign-in links, order confirmations, replies, refunds,

@@ -102,10 +102,9 @@ expired sign-ins. Each cleanup is listed in Activity.
 
 ## Before going live
 
-1. **Hosted database.** On your Mac, records go in a local file. The live site needs a database:
-   Cloudflare D1 if the site is on Cloudflare Pages, or Supabase. `server/types.ts` defines the
-   small `Store` interface it has to provide (get, put, remove, list). Until one is connected,
-   the live server answers "not set up" for accounts, orders and messages.
+1. **Database (Cloudflare D1).** Built and tested locally; create it in your Cloudflare account
+   and bind it as `SJT_DB` (steps in `docs/DATABASE.md`). Until then the live server answers
+   "not set up" for accounts, orders and messages.
 2. **Email service.** Create a Resend account, verify your domain, and set `RESEND_API_KEY` and
    `SJT_EMAIL_FROM` (for example `SJT <hello@yourdomain>`) as server secrets.
 3. **Admin email.** Set `SJT_ADMIN_EMAILS` to your own email on the server.
@@ -130,7 +129,8 @@ expired sign-ins. Each cleanup is listed in Activity.
 |---|---|
 | Every `/api/…` address (sign-in, orders, messages, traffic, admin) | `server/api.ts` |
 | Record types and the `Store` interface | `server/types.ts` |
-| Local file database | `server/store-file.ts` |
+| Local file database (your Mac) | `server/store-file.ts` |
+| Cloudflare D1 database (live) and its table | `server/store-d1.ts`, `migrations/` (see `docs/DATABASE.md`) |
 | Emails (Resend) | `server/email.ts` |
 | Stock rules (shared by shop, checkout and server) | `content/shop-pricing.ts` |
 | Recipe editor: form ⇄ Markdown, checks | `content/recipe-form.ts`, `content/recipe-parse.ts` |

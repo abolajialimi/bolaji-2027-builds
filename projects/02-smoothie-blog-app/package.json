@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "cf:dev": "npm run build && wrangler d1 migrations apply sjt --local && wrangler pages dev dist",
+    "db:migrate:local": "wrangler d1 migrations apply sjt --local",
+    "db:migrate:remote": "wrangler d1 migrations apply sjt --remote",
+    "db:backup": "mkdir -p backups && wrangler d1 export sjt --remote --output backups/sjt-$(date +%Y-%m-%d).sql"
   },
   "dependencies": {
     "@stripe/stripe-js": "^10.5.0",
@@ -22,6 +26,7 @@
     "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^4.3.4",
     "typescript": "^5.7.2",
-    "vite": "^6.0.5"
+    "vite": "^6.0.5",
+    "wrangler": "^4.173.1"
   }
 }
