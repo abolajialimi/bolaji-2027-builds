@@ -255,3 +255,59 @@ button, input { font: inherit; }
 	.map-empty { padding: 23px; }
 	.spot-results { max-height: 440px; }
 }
+
+/* Nearby, Dec 2026: detail on top of the list, hours, sharing, recipes from the journal */
+.nearby-layout { align-items: start; }
+.spot-results { max-height: none; overflow: visible; display: flex; flex-direction: column; }
+.spot-list { max-height: 360px; overflow: auto; border-top: 1px solid #e3e5db; }
+.spot-detail { margin: 0; padding: 15px 15px 14px; }
+.spot-detail .section-kicker { margin: 0; }
+.spot-detail h3 { margin: 6px 0 6px; }
+.spot-status { margin: 0 0 12px; font: 500 12px 'DM Sans', sans-serif; }
+.spot-status.is-open { color: #4f7a52; }
+.spot-status.is-closed { color: #a9624f; }
+.spot-detail-grid { margin: 0; }
+.spot-detail-grid div { display: grid; gap: 4px; }
+.spot-detail-grid dt { color: #969b8e; font: 7px 'DM Mono', monospace; letter-spacing: .4px; text-transform: uppercase; }
+.spot-detail-grid dd { margin: 0; color: #4f5d4c; font: 11px/1.45 'DM Sans', sans-serif; overflow-wrap: anywhere; }
+.spot-week { margin-top: 12px; font-size: 11px; color: #5d6a5a; }
+.spot-week summary { cursor: pointer; color: #59714e; font-size: 10px; }
+.spot-week ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 3px; }
+.spot-week li { display: flex; justify-content: space-between; gap: 12px; }
+.spot-week li.today { font-weight: 600; color: #354239; }
+.spot-week small { display: block; margin-top: 6px; color: #9a9f93; font-size: 9px; }
+.spot-links { flex-wrap: wrap; }
+.spot-links a { font-size: 11px; }
+.spot-card { text-align: left; }
+.spot-main span { font-size: 10px; }
+.spot-main small { font-size: 10px; }
+.spot-open { font-size: 8px; }
+.spot-type-filters button small { margin-left: 5px; color: #9aa094; font: 9px 'DM Mono', monospace; }
+.open-filter input:disabled + * , .open-filter:has(input:disabled) { opacity: .55; }
+.nearby-share { border: 1px solid #d5dccd; border-radius: 999px; background: #fffdf8; padding: 6px 12px; color: #526b49; font: 10px 'DM Sans', sans-serif; cursor: pointer; white-space: nowrap; }
+.nearby-share:disabled { opacity: .45; cursor: default; }
+.mapbox-spot-marker.selected { outline: 3px solid #fffdf8; z-index: 2; }
+.spot-popup .mapboxgl-popup-content { padding: 6px 10px; border-radius: 8px; font: 500 12px 'DM Sans', sans-serif; color: #354239; box-shadow: 0 4px 14px #26362833; }
+.nearby-home { margin-top: 34px; padding-top: 26px; border-top: 1px solid #e4e2d8; }
+.nearby-home-head h3 { margin: 6px 0 16px; color: #354239; font: 500 24px 'Fraunces', serif; }
+.nearby-home-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(180px, .8fr); gap: 14px; }
+.nearby-recipe { display: grid; gap: 8px; color: inherit; text-decoration: none; }
+.nearby-recipe img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.nearby-recipe strong { display: block; color: #3f4f40; font: 500 15px 'Fraunces', serif; }
+.nearby-recipe small { color: #8a9187; font-size: 11px; }
+.nearby-recipe:hover strong { text-decoration: underline; }
+.nearby-shop { padding: 12px; background: #f3f1e8; display: grid; gap: 8px; align-content: start; }
+.nearby-shop p { margin: 0; color: #8a9187; font: 9px 'DM Mono', monospace; letter-spacing: .5px; text-transform: uppercase; }
+.nearby-shop a { display: flex; align-items: center; gap: 10px; color: #3f4f40; text-decoration: none; font-size: 13px; }
+.nearby-shop a:hover span { text-decoration: underline; }
+.nearby-shop img { width: 46px; height: 40px; object-fit: contain; background: #fbf8f0; }
+@media (max-width: 900px) {
+  .nearby-toolbar { flex-wrap: wrap; row-gap: 10px; }
+  .nearby-home-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spot-list { max-height: 300px; }
+}
+@media (max-width: 520px) {
+  .nearby-home-grid { grid-template-columns: 1fr 1fr; }
+  .nearby-shop { grid-column: 1 / -1; }
+  .nearby-map, .nearby-map-area { height: 340px; min-height: 340px; }
+}
