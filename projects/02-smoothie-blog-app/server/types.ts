@@ -55,6 +55,8 @@ export type Order = {
   refunded?: number;      // cents refunded so far
   receiptSentAt?: string; // order confirmation emailed
   customerDeleted?: string; // the customer asked for their data to be deleted: kept only as a tax record
+  stockTaken?: boolean;     // taken from stock when paid…
+  stockReturned?: boolean;  // …and put back when cancelled or fully refunded
 };
 
 export type Refund = { at: string; amount: number; stripeId?: string; by: string; reason?: string };
@@ -139,3 +141,17 @@ export interface Store {
   list<T>(collection: string): Promise<T[]>;
   entries<T>(collection: string): Promise<[string, T][]>; // with each record's key
 }
+
+// Where recipe files are read and saved by admin's recipe editor: the content/recipes folder
+// on this Mac (npm run dev), or the GitHub repository on the live site.
+export type RecipeFile = { file: string; source: string; sha?: string };
+export class RecipeConflict extends Error {}
+export type RecipeSource = {
+  kind: string;          // shown in admin, e.g. "This Mac's files" or "GitHub (owner/repo, main)"
+  live: boolean;         // true when saving changes the live site (after it rebuilds)
+  list(): Promise<RecipeFile[]>;
+  get(file: string): Promise<RecipeFile | undefined>;
+  // create: refuse if the file exists. sha: the version that was opened (GitHub refuses an
+  // older one, so two people editing can't overwrite each other). Throws RecipeConflict.
+  put(file: string, source: string, options: { sha?: string; create: boolean; message: string }): Promise<{ sha?: string }>;
+};

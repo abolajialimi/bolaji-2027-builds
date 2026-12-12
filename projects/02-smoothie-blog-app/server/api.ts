@@ -12,7 +12,7 @@
 // "not open yet": only admins can sign in, so the shop can be prepared in admin.
 
 import { products } from '../content/shop-catalog';
-import { GIFT_SET_ID, settingFor, type ProductSetting, type ProductSettings, type ProductStatus } from '../content/shop-pricing';
+import { GIFT_SET_ID, settingFor, stockNeeds, stockOptionNames, type OptionStock, type ProductSetting, type ProductSettings, type ProductStatus } from '../content/shop-pricing';
 import { checkOrder, createStripePayment, createStripeRefund, stripeMode, stripePaymentStatus, type CheckoutEnv, type CheckoutRequest } from './checkout';
 import { emailConfigured, sendEmail, type EmailEnv } from './email';
 import {
@@ -21,8 +21,12 @@ import {
   type Session, type Store, type TrafficDay, type UploadRecord,
 } from './types';
 import { money } from '../content/shop-pricing';
+import { FILE_NAME, parseRecipe } from '../content/recipe-parse';
+import { recipeImageOk } from '../content/recipe-form';
+import { recipeGitHub, type GitHubEnv } from './recipes-github';
+import { RecipeConflict, type RecipeSource } from './types';
 
-export type ApiEnv = CheckoutEnv & EmailEnv & {
+export type ApiEnv = CheckoutEnv & EmailEnv & GitHubEnv & {
   SJT_ADMIN_EMAILS?: string;
   SJT_DEV_LOGIN_LINKS?: string; // 'true' only in `npm run dev`: shows sign-in links on the page
   SJT_PRACTICE_ORDERS?: string; // 'true' only in `npm run dev`: saves practice orders (no payment)
@@ -33,7 +37,7 @@ const shopOpen = (env: ApiEnv) => env.SJT_SHOP_OPEN === 'true';
 // Customer addresses that stay closed until launch. Sign-in stays open for admins only.
 const SHOP_ROUTES = ['/api/shop/', '/api/checkout/', '/api/orders/', '/api/messages', '/api/account', '/api/uploads'];
 
-type Ctx = { request: Request; url: URL; env: ApiEnv; store?: Store; files?: FileStore; admin?: string };
+type Ctx = { request: Request; url: URL; env: ApiEnv; store?: Store; files?: FileStore; recipes?: RecipeSource; admin?: string };
 
 const SESSION_COOKIE = 'sjt_session';
 const SESSION_DAYS = 30;
@@ -144,11 +148,13 @@ async function audit(ctx: Ctx, action: string, target: string, detail?: string) 
 
 // ---------------------------------------------------------------- router
 
-export async function handleApi(request: Request, env: ApiEnv, store?: Store, files?: FileStore): Promise<Response> {
+// recipes: where admin's recipe editor saves. Given on this Mac (the content/recipes folder);
+// on the live site it's the GitHub repository when SJT_GITHUB_TOKEN and SJT_GITHUB_REPO are set.
+export async function handleApi(request: Request, env: ApiEnv, store?: Store, files?: FileStore, recipes?: RecipeSource): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, '');
   const method = request.method;
-  const ctx: Ctx = { request, url, env, store, files };
+  const ctx: Ctx = { request, url, env, store, files, recipes: recipes || recipeGitHub(env) };
 
   // Changes must come from SJT's own pages, as JSON (blocks forms posted from other sites).
   if (method !== 'GET' && method !== 'HEAD') {
@@ -277,8 +283,44 @@ async function confirmPayment(ctx: Ctx) {
   return json({ status: stripeStatus === 'processing' ? 'processing' : 'awaiting-payment' });
 }
 
-// A paid order: the customer's receipt, and a note to the admins.
-async function orderPlaced(ctx: Ctx, order: Order) {
+// Takes an order's items from stock (sign -1) or puts them back (sign +1). Made-to-order
+// products have no count and are left alone.
+async function adjustStock(ctx: Ctx, order: Order, sign: 1 | -1) {
+  const store = ctx.store!;
+  const settings = await productSettings(store);
+  const changed: string[] = [];
+  for (const need of stockNeeds(order.lines, settings).values()) {
+    const saved = await store.get<ProductSetting & { id: string }>('productSettings', need.productId);
+    if (!saved) continue;
+    if (saved.optionStock) {
+      if (need.value === undefined || !(need.value in saved.optionStock.counts)) continue;
+      saved.optionStock.counts[need.value] += sign * need.quantity;
+    } else if (typeof saved.stock === 'number') {
+      saved.stock += sign * need.quantity;
+    } else continue;
+    await store.put('productSettings', need.productId, saved);
+    changed.push(`${need.productId}${need.value ? ` (${need.value})` : ''} ${sign > 0 ? '+' : '−'}${need.quantity}`);
+  }
+  if (changed.length) await audit({ ...ctx, admin: ctx.admin || 'system' }, sign > 0 ? 'Stock returned' : 'Stock taken', order.number, changed.join(', '));
+}
+
+async function takeStock(ctx: Ctx, order: Order) {
+  if (order.stockTaken || !ctx.store) return order;
+  await adjustStock(ctx, order, -1);
+  const next = { ...order, stockTaken: true };
+  await ctx.store.put('orders', order.number, next);
+  return next;
+}
+
+async function returnStock(ctx: Ctx, order: Order) {
+  if (!order.stockTaken || order.stockReturned) return order;
+  await adjustStock(ctx, order, 1);
+  return { ...order, stockReturned: true };
+}
+
+// A paid order: stock, the customer's receipt, and a note to the admins.
+async function orderPlaced(ctx: Ctx, placed: Order) {
+  const order = await takeStock(ctx, placed);
   await sendReceipt(ctx, order);
   const items = order.lines.reduce((sum, line) => sum + line.quantity, 0);
   await notifyAdmins(ctx, `New SJT order ${order.number}: ${money(order.total)}${order.practice ? ' (practice)' : ''}`,
@@ -501,7 +543,7 @@ async function admin(ctx: Ctx, route: string, method: string) {
       openMessages: messages.filter((message) => message.status !== 'closed').length,
       views7: traffic.filter((day) => day.date >= since(7).slice(0, 10)).reduce((sum, day) => sum + day.total, 0),
       recentOrders: placed.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5),
-      attention: needsAttention(placed, messages),
+      attention: { ...needsAttention(placed, messages), lowStock: lowStock(await productSettings(store)) },
       health: health(ctx),
     });
   }
@@ -591,15 +633,35 @@ async function admin(ctx: Ctx, route: string, method: string) {
   }
   if (section === 'products' && id && method === 'PATCH') {
     if (!products.some((item) => item.id === id && item.details)) return fail(404, 'Product not found.');
-    const input = await body<{ status?: ProductStatus; price?: number }>(ctx.request);
+    const input = await body<{ status?: ProductStatus; price?: number; stock?: number | null; optionStock?: OptionStock | null }>(ctx.request);
     const status = input?.status && ['available', 'coming-soon', 'hidden'].includes(input.status) ? input.status : undefined;
     const price = Number(input?.price);
     if (!status) return fail(400, 'Choose available, coming soon or hidden.');
     // The gift set has no price of its own (it costs what its items cost).
     if (status === 'available' && id !== GIFT_SET_ID && !(price >= 100 && price <= 100_000)) return fail(400, 'Set a price between $1 and $1,000 to make it available.');
     const setting: ProductSetting = { status, price: price >= 100 && price <= 100_000 ? Math.round(price) : undefined };
+    // Stock: a whole number from 0 to 100,000, or none (made to order). Per option: one of the
+    // product's own options with fixed values, a count for each value.
+    const count = (value: unknown) => { const n = Number(value); return Number.isInteger(n) && n >= 0 && n <= 100_000 ? n : undefined; };
+    if (input?.optionStock) {
+      const option = stockOptionNames(id).includes(input.optionStock.option) ? products.find((item) => item.id === id)?.details?.options.find((item) => item.name === input.optionStock!.option) : undefined;
+      if (!option) return fail(400, 'Choose an option with fixed values to count stock by.');
+      const counts: Record<string, number> = {};
+      for (const value of option.values) {
+        const n = count(input.optionStock.counts?.[value] ?? 0);
+        if (n === undefined) return fail(400, `Stock for ${value} must be a whole number from 0 to 100,000.`);
+        counts[value] = n;
+      }
+      setting.optionStock = { option: option.name, counts };
+    } else if (input?.stock !== undefined && input.stock !== null) {
+      const n = count(input.stock);
+      if (n === undefined) return fail(400, 'Stock must be a whole number from 0 to 100,000, or made to order.');
+      setting.stock = n;
+    }
+    const before = await store.get<ProductSetting>('productSettings', id);
     await store.put('productSettings', id, { id, ...setting });
-    await audit(ctx, 'Product', id, `${status}${setting.price ? `, ${money(setting.price)}` : ''}`);
+    const stockText = (item?: ProductSetting) => item?.optionStock ? `stock by ${item.optionStock.option}: ${Object.entries(item.optionStock.counts).map(([value, n]) => `${value} ${n}`).join(', ')}` : typeof item?.stock === 'number' ? `stock ${item.stock}` : 'made to order';
+    await audit(ctx, 'Product', id, `${status}${setting.price ? `, ${money(setting.price)}` : ''}, ${stockText(setting)}${stockText(before) !== stockText(setting) ? ` (was ${stockText(before)})` : ''}`);
     return json({ product: { id, ...setting } });
   }
 
@@ -645,6 +707,7 @@ async function admin(ctx: Ctx, route: string, method: string) {
     return json({ days });
   }
 
+  if (section === 'recipes') return recipeRoute(ctx, id, method);
   if (section === 'health' && method === 'GET') return json(health(ctx));
 
   return fail(404, 'Not found.');
@@ -676,9 +739,10 @@ async function updateOrder(ctx: Ctx, order: Order, input: OrderChange): Promise<
         `Hello ${order.delivery.firstName},\n\n${lead}\n\nOrder ${order.number} is now: ${ORDER_STATUS_LABELS[input.status]}.${tracking}\n\nSee your order at ${ctx.url.origin}/order-status${SIGNATURE}`, `status-${input.status}`)) !== 'failed';
     }
   }
-  await ctx.store!.put('orders', order.number, next);
+  const saved = ['cancelled', 'refunded'].includes(next.status) ? await returnStock(ctx, next) : next;
+  await ctx.store!.put('orders', order.number, saved);
   if (changes.length) await audit(ctx, 'Order', order.number, changes.join('; ') + (notified ? '; customer emailed' : ''));
-  return { order: next, notified };
+  return { order: saved, notified };
 }
 
 // Sends money back through Stripe (or, for a practice order, just records it), then updates
@@ -699,11 +763,12 @@ async function refundOrder(ctx: Ctx, order: Order, amount: number, cancel: boole
   const refunded = (order.refunded || 0) + amount;
   const full = refunded >= order.total;
   const status: OrderStatus = full ? (cancel && !['shipped', 'delivered'].includes(order.status) ? 'cancelled' : 'refunded') : order.status;
-  const next: Order = {
+  const refundedOrder: Order = {
     ...order, updatedAt: time, refunded, status,
     refunds: [...(order.refunds || []), { at: time, amount, by: ctx.admin!, ...(stripeId ? { stripeId } : {}), ...(reason ? { reason } : {}) }],
     events: [...order.events, { at: time, status, note: full ? `Refunded ${money(amount)}` : `Partly refunded: ${money(amount)}` }],
   };
+  const next = full ? await returnStock(ctx, refundedOrder) : refundedOrder;
   await ctx.store!.put('orders', order.number, next);
   await audit(ctx, 'Refund', order.number, `${money(amount)}${order.practice ? ' (practice, no money moved)' : ''}${reason ? ` · ${reason}` : ''}`);
   let notified = false;
@@ -712,6 +777,70 @@ async function refundOrder(ctx: Ctx, order: Order, amount: number, cancel: boole
       `Hello ${order.delivery.firstName},\n\nWe’ve refunded ${money(amount)} for order ${order.number}${full ? '' : ` (${money(order.total - refunded)} of the order wasn’t refunded)`}.${status === 'cancelled' ? ' The order has been cancelled.' : ''}\n\nThe money goes back to the card you paid with. Banks usually take 5–10 business days to show it.${reason ? `\n\nReason: ${reason}` : ''}${SIGNATURE}`, 'refund')) !== 'failed';
   }
   return json({ order: next, notified });
+}
+
+// Products on sale with 3 or fewer left (or oversold, below zero).
+const LOW_STOCK = 3;
+function lowStock(settings: ProductSettings) {
+  const list: { id: string; name: string; left: number }[] = [];
+  for (const product of products.filter((item) => item.details)) {
+    const setting = settingFor(product.id, settings);
+    if (setting.status !== 'available') continue;
+    if (setting.optionStock) Object.entries(setting.optionStock.counts).forEach(([value, left]) => { if (left <= LOW_STOCK) list.push({ id: product.id, name: `${product.name} (${value})`, left }); });
+    else if (typeof setting.stock === 'number' && setting.stock <= LOW_STOCK) list.push({ id: product.id, name: product.name, left: setting.stock });
+  }
+  return list.sort((a, b) => a.left - b.left);
+}
+
+// ---------------------------------------------------------------- recipe editor
+
+// Recipes are addressed by file name without ".md" (for example 01-sunrise).
+async function recipeRoute(ctx: Ctx, stem: string | undefined, method: string) {
+  const source = ctx.recipes;
+  if (!source) return fail(503, 'Recipe editing isn’t set up on this server. See docs/ACCOUNTS-AND-ADMIN.md.', 'no-recipes');
+  try {
+    if (!stem && method === 'GET') {
+      const files = await source.list();
+      const recipes = files.map(({ file, source: text }) => {
+        try {
+          const recipe = parseRecipe(file, text);
+          return { file, id: recipe.id, title: recipe.title, type: recipe.type, goal: recipe.goal, image: recipe.image, draft: recipe.draft };
+        } catch (error) {
+          return { file, id: file.replace(/\.md$/, ''), title: file, error: (error as Error).message, draft: true };
+        }
+      }).sort((a, b) => a.file.localeCompare(b.file, 'en', { numeric: true }));
+      return json({ source: source.kind, live: source.live, recipes });
+    }
+    const file = `${stem}.md`;
+    if (!stem || !FILE_NAME.test(file)) return fail(404, 'Not found.');
+    if (method === 'GET') {
+      const found = await source.get(file);
+      return found ? json(found) : fail(404, 'Recipe not found.');
+    }
+    if (method === 'POST') {
+      const input = await body<{ source?: string; sha?: string; create?: boolean }>(ctx.request);
+      const text = typeof input?.source === 'string' ? input.source.replace(/\r\n/g, '\n') : '';
+      if (!text || text.length > 60_000) return fail(400, 'The recipe is empty or too long.');
+      let recipe;
+      try { recipe = parseRecipe(file, text); } catch (error) { return fail(400, (error as Error).message); }
+      if (!recipeImageOk(recipe.image)) return fail(400, 'The photo must be a web address starting with https:// or a file in public/ starting with /.');
+      // Each recipe's name (after the number) is its web address, so it must be unique.
+      const clash = (await source.list()).find((item) => item.file !== file && item.file.match(FILE_NAME)?.[2] === recipe.id);
+      if (clash) return fail(409, `The address /blog/${recipe.id} is already used by ${clash.file}. Choose another title or file name.`);
+      const before = input?.create ? undefined : await source.get(file);
+      const wasDraft = (() => { try { return before ? parseRecipe(file, before.source).draft : true; } catch { return true; } })();
+      const action = input?.create ? 'Created' : recipe.draft ? (wasDraft ? 'Edited draft' : 'Unpublished') : wasDraft ? 'Published' : 'Edited';
+      // The commit message is public (the repository is public): no names or emails in it.
+      const saved = await source.put(file, text, { sha: input?.sha, create: Boolean(input?.create), message: `Recipe: ${action.toLowerCase()} “${recipe.title}” (from SJT admin)` });
+      await audit(ctx, 'Recipe', file, `${action}${source.live ? ', committed to GitHub' : ''}`);
+      return json({ file, sha: saved.sha, recipe: { id: recipe.id, title: recipe.title, draft: recipe.draft }, live: source.live });
+    }
+    return fail(405, 'Not allowed.');
+  } catch (error) {
+    if (error instanceof RecipeConflict) return fail(409, error.message);
+    console.error('[sjt recipes]', error);
+    return fail(502, 'Couldn’t reach where recipes are kept. Please try again.');
+  }
 }
 
 // What needs doing: shown at the top of the admin overview.
@@ -781,10 +910,11 @@ async function deleteCustomer(ctx: Ctx, email: string) {
   return { ok: true, messages, emails, orders, sessions };
 }
 
-function health({ env, store, files }: Ctx) {
+function health({ env, store, files, recipes }: Ctx) {
   return {
     store: store?.kind || 'None',
     files: files?.kind || 'None',
+    recipes: recipes?.kind || 'None',
     stripe: stripeMode(env),
     email: emailConfigured(env),
     devLoginLinks: env.SJT_DEV_LOGIN_LINKS === 'true',

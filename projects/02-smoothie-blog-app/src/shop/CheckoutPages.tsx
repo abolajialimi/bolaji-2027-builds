@@ -53,7 +53,7 @@ function TestBanner() {
 export function BagPage({ onNavigate }: Nav) {
   const items = useBag();
   const settings = useProductSettings();
-  const unavailable = items.filter((item) => bagLineProblem(item, settings));
+  const unavailable = items.filter((item) => bagLineProblem(item, settings, items));
   useEffect(() => { document.title = 'Bag — SJT Shop'; }, []);
   const subtotal = items.reduce((sum, item) => sum + bagLinePrice(item, settings), 0);
   const shipping = subtotal >= FREE_SHIPPING_OVER ? 0 : shippingRates('US').standard!.price;
@@ -78,7 +78,7 @@ export function BagPage({ onNavigate }: Nav) {
         <ul className="bag-lines">
           {items.map((item) => {
             const product = productFor(item);
-            const problem = bagLineProblem(item, settings);
+            const problem = bagLineProblem(item, settings, items);
             return <li key={item.lineId} className="bag-line">
               <a href={`/shop/${item.productId}`} onClick={onNavigate} tabIndex={-1} aria-hidden="true"><Thumb item={item} /></a>
               <div className="bag-line-info">

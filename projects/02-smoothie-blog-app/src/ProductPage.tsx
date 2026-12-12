@@ -5,7 +5,7 @@ import { NewsletterSignup } from './NewsletterSignup';
 import { DesignStudio, FlatEditor } from './studio/DesignStudio';
 import { defaultSpec, PRINT_AREAS, renderDesign, storableSpec, type DesignSpec, type UserImage } from './studio/designSpec';
 import type { PreviewKind } from '../content/shop-catalog';
-import { money } from '../content/shop-pricing';
+import { money, stockKey, stockLeft, stockNeeds } from '../content/shop-pricing';
 import { productSetting, useProductSettings } from './shop/settings';
 import { addToBag, bagCount, bagItem, updateBagItem, useBag, type BagItem } from './shop/bag';
 import { PATTERNS, patternById } from './studio/patterns';
@@ -93,9 +93,14 @@ export function ProductPage({ product, onNavigate }: Props) {
   });
   const [choices, setChoices] = useState<Record<string, string>>(() => editing ? { ...editing.choices } :
     Object.fromEntries(details.options.filter((option) => option.values.length > 1).map((option) => [option.name, option.values[0]])));
-  const setting = productSetting(product.id, useProductSettings());
-  const price = setting.status === 'available' ? setting.price : undefined;
   const bag = useBag();
+  const allSettings = useProductSettings();
+  const setting = productSetting(product.id, allSettings);
+  const price = setting.status === 'available' ? setting.price : undefined;
+  // Stock for the choices made, less what's already in the bag (made to order: no limit).
+  const left = stockLeft(product.id, choices, allSettings);
+  const inBag = left === undefined ? 0 : stockNeeds(bag.filter((item) => item.lineId !== editing?.lineId), allSettings).get(stockKey(product.id, choices, allSettings).key)?.quantity || 0;
+  const canAdd = left === undefined || left - inBag >= (editing?.quantity || 1);
   const [added, setAdded] = useState<BagItem | null>(null);
   const [savingDesign, setSavingDesign] = useState(false);
   useEffect(() => {
@@ -192,7 +197,10 @@ export function ProductPage({ product, onNavigate }: Props) {
 
         {designable && details.preview && <DesignStudio kind={details.preview} spec={spec} onChange={setSpec} selected={selected} onSelect={setSelected} images={images} onImagesChange={setImages} />}
 
-        {price
+        {price && left !== undefined && <p className={`product-stock ${left === 0 ? 'out' : left <= 5 ? 'low' : ''}`} role="status">{left === 0 ? 'Sold out' : left <= 5 ? `Only ${left} left` : 'In stock'}{inBag > 0 && left > 0 ? ` · ${inBag} in your bag` : ''}</p>}
+        {price && !canAdd
+          ? <button className="product-buy" type="button" disabled>{left === 0 ? 'Sold out' : `All ${left} are in your bag`}</button>
+          : price
           ? <button className="product-buy" type="button" onClick={() => void onAdd()} disabled={savingDesign}>{savingDesign ? 'Saving your design…' : editing ? 'Update Bag' : 'Add to Bag'}</button>
           : <button className="product-buy" type="button" disabled>{setting.status === 'hidden' ? 'Not available right now' : `Coming soon · ${details.launch}`}</button>}
         {editing && <p className="product-editing-note">Editing an item in your bag. <a href="/shop/bag" onClick={onNavigate}>Back to bag</a></p>}

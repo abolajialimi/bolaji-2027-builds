@@ -55,10 +55,14 @@ export function shippingRates(country: string): Partial<Record<ShippingMethod, R
   return { standard: { label: 'International standard', price: 1495, days: [10, 20] } };
 }
 
-// What the admin can change per product: whether it shows and can be bought, and its price.
-// Stored by the server; without a setting, a product with a test price is available.
+// What the admin can change per product: whether it shows and can be bought, its price, and
+// its stock. Stored by the server; without a setting, a product with a test price is available
+// and made to order (no stock limit).
 export type ProductStatus = 'available' | 'coming-soon' | 'hidden';
-export type ProductSetting = { status: ProductStatus; price?: number };
+// stock: how many are left, or undefined for made to order. optionStock: counts kept per value
+// of one option the customer picks (for example each Colour); then `stock` is not used.
+export type OptionStock = { option: string; counts: Record<string, number> };
+export type ProductSetting = { status: ProductStatus; price?: number; stock?: number; optionStock?: OptionStock };
 export type ProductSettings = Record<string, ProductSetting>;
 
 export function settingFor(id: string, settings?: ProductSettings): ProductSetting {
@@ -66,7 +70,76 @@ export function settingFor(id: string, settings?: ProductSettings): ProductSetti
   // The gift set has no price of its own: it costs what its items cost.
   if (id === GIFT_SET_ID) return { status: saved?.status ?? 'available' };
   const price = saved?.price ?? TEST_PRICES[id];
-  return { status: saved?.status ?? (TEST_PRICES[id] ? 'available' : 'coming-soon'), price };
+  return {
+    status: saved?.status ?? (TEST_PRICES[id] ? 'available' : 'coming-soon'), price,
+    ...(typeof saved?.stock === 'number' ? { stock: saved.stock } : {}),
+    ...(saved?.optionStock ? { optionStock: saved.optionStock } : {}),
+  };
+}
+
+// ---------------------------------------------------------------- stock
+
+// Options stock can be counted by: ones the customer picks from a list on the product page.
+// (Products with the design studio have no fixed Design choice, so not that one.)
+export function stockOptionNames(productId: string) {
+  const details = products.find((item) => item.id === productId)?.details;
+  return (details?.options || []).filter((option) => !option.text && option.values.length > 1 && option.values.length <= 30 && !(details?.preview && option.name === 'Design')).map((option) => option.name);
+}
+
+// Which stock count a line uses: the product's, or one option value's. A product counted per
+// option but with no value chosen (in a gift set, say) gets the key `<id>:?`, which has no stock.
+export function stockKey(productId: string, choices: Record<string, string> | undefined, settings?: ProductSettings) {
+  const per = settingFor(productId, settings).optionStock;
+  const value = per ? choices?.[per.option] : undefined;
+  if (!per) return { key: productId, productId };
+  return value !== undefined && value in per.counts ? { key: `${productId}:${value}`, productId, value } : { key: `${productId}:?`, productId, value: '?' };
+}
+
+// How many are left for these choices, or undefined when there's no limit (made to order).
+export function stockLeft(productId: string, choices: Record<string, string> | undefined, settings?: ProductSettings): number | undefined {
+  const setting = settingFor(productId, settings);
+  const { value } = stockKey(productId, choices, settings);
+  if (setting.optionStock) return value !== undefined && value in setting.optionStock.counts ? Math.max(0, setting.optionStock.counts[value]) : 0;
+  return typeof setting.stock === 'number' ? Math.max(0, setting.stock) : undefined;
+}
+
+// True when nothing at all is left (every option value too).
+export function soldOut(productId: string, settings?: ProductSettings) {
+  const setting = settingFor(productId, settings);
+  if (setting.optionStock) return Object.values(setting.optionStock.counts).every((count) => count <= 0);
+  return typeof setting.stock === 'number' && setting.stock <= 0;
+}
+
+// What an order takes from stock, per stock count. Gift set items count too, using the set's
+// own choices (for example its Design).
+export function stockNeeds(lines: OrderLineInput[], settings?: ProductSettings) {
+  const needs = new Map<string, { productId: string; value?: string; quantity: number; inGift?: boolean }>();
+  const add = (productId: string, choices: Record<string, string> | undefined, quantity: number, inGift = false) => {
+    const { key, value } = stockKey(productId, choices, settings);
+    const entry = needs.get(key) || { productId, value, quantity: 0 };
+    entry.quantity += quantity;
+    if (inGift) entry.inGift = true;
+    needs.set(key, entry);
+  };
+  for (const line of lines) {
+    if (line.productId === GIFT_SET_ID) (line.gift?.items || []).forEach((id) => add(id, line.choices, line.quantity, true));
+    else add(line.productId, line.choices, line.quantity);
+  }
+  return needs;
+}
+
+// Throws a readable message if the order asks for more than is left.
+export function checkStock(lines: OrderLineInput[], settings?: ProductSettings) {
+  for (const need of stockNeeds(lines, settings).values()) {
+    const left = stockLeft(need.productId, need.value === undefined ? undefined : { [settingFor(need.productId, settings).optionStock!.option]: need.value }, settings);
+    if (left === undefined || need.quantity <= left) continue;
+    if (need.value === '?') {
+      const product = products.find((item) => item.id === need.productId)?.name || 'An item';
+      throw new Error(need.inGift ? `${product} can’t go in a gift set right now. Please order it on its own.` : `Please choose the ${settingFor(need.productId, settings).optionStock!.option.toLowerCase()} for ${product}.`);
+    }
+    const name = `${products.find((item) => item.id === need.productId)?.name || 'An item'}${need.value ? ` (${need.value})` : ''}`;
+    throw new Error(left === 0 ? `${name} is sold out. Please remove it from your bag.` : `Only ${left} left of ${name}. Please lower the quantity.`);
+  }
 }
 
 // ---------------------------------------------------------------- gift sets
@@ -124,6 +197,7 @@ export function priceOrder(input: OrderLineInput[], country: string, method: Shi
     }
     return { productId: product.id, choices, quantity, name: product.name, unitPrice, lineTotal: unitPrice * quantity, ...(giftSet ? { gift: giftSet.gift } : {}) };
   });
+  checkStock(lines, settings);
   const subtotal = lines.reduce((sum, line) => sum + line.lineTotal, 0);
   const rate = shippingRates(country)[method];
   if (!rate) throw new Error('That delivery option isn’t available for this country.');

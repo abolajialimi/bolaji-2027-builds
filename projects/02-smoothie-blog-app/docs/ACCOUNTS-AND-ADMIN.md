@@ -30,12 +30,12 @@ every admin request, not just the page.
 | Overview | **Needs attention** first: orders paid over 2 days ago and not started, messages with no reply after 24 hours, orders whose customer image is missing, and shipped orders without tracking (each opens the order or message). Then orders to make and ship, sales, open messages, customers, page views, recent orders, and warnings for anything not set up. |
 | Orders | Filter and search. Tick orders to **print packing slips**, **mark several as being made, shipped or delivered** (optionally emailing each customer), or **export a spreadsheet (CSV)**. Open an order to see the items, design, customer and address; **download the print file** of a design made with the customer's own image; move it along with tracking and a customer email; **refund** part or all of it through Stripe (practice orders: recorded only), optionally cancelling it; keep a private note; and see whether the order confirmation was emailed. |
 | Customers | Everyone who has ordered or signed in. Open one for their orders, messages, saved address and a private note, and to **delete their data** when they ask (their account, address, messages, email records and sign-ins go; orders stay as tax records without phone number or design files). |
-| Products | Make each product **Available**, **Coming soon** or **Hidden**, and set its price. The shop and checkout follow these straight away, and the server refuses to sell hidden or coming-soon products. |
+| Products | Make each product **Available**, **Coming soon** or **Hidden**, set its price, and set its **stock** (see Stock below). The shop and checkout follow these straight away, and the server refuses to sell hidden or coming-soon products, or more than is in stock. Descriptions, options and photos are still edited in `content/shop-catalog.ts`. |
 | Inbox | Support, returns, product questions and advertising enquiries. **Reply from here**: the reply is emailed to the customer and kept with the message and in their account (Messages tab). Mark done, keep a private note. |
 | Feedback | Feedback messages with the average star rating. |
 | Emails | Every email the site sent (order confirmations, replies, refunds, status updates, admin alerts; not sign-in links). On your Mac nothing is really sent, so each email is kept in full here to read. |
 | Traffic | Page views for the last 30 days, top pages and referring sites, counted without cookies or personal data. |
-| Blog | Every recipe, published or draft. Recipes are still edited as files in `content/recipes/`. |
+| Blog | Every recipe, published or draft. Open one to **edit it in a form** (title, photo, ingredients, story, method, swaps, cautions), **preview** the real recipe page, then **save as a draft**, **publish**, or **move it back to drafts**. **New recipe** starts a blank one; its web address comes from the title. The same checks as the build run before saving, so a saved recipe always builds. See Recipe editor below. |
 | Social & email | Which social profiles, newsletter and contact addresses are set up. |
 | Activity | Who changed what: order updates, refunds, replies, products and prices, customer notes and deletions, and automatic cleanups. |
 | System health | Database, payments, email service, admins, map and newsletter: what's connected and what isn't. |
@@ -60,6 +60,39 @@ Local data is kept in `.data/sjt-dev.json`, and design print files in `.data/upl
 | Reply | Customer | When you reply in the inbox |
 | Refund | Customer | When you refund (if ticked) |
 | Being made, shipped, delivered, cancelled | Customer | When you change the status (if ticked) |
+
+### Stock
+
+Each product is **Made to order** (no limit: print on demand), has a **Count**, or is counted
+**By option**, with a count for each value of one choice the customer picks from a list: each
+tea blend, shirt colour or recipe-book format. Designs made in the design studio have no fixed
+Design choice, so those products use a single count.
+
+- Stock goes down when an order is paid, and back up once if the order is cancelled or fully
+  refunded (each change is in Activity).
+- The product page shows "Only 3 left" (5 or fewer) and "Sold out", and counts what's already
+  in the bag. Shop cards say SOLD OUT. The bag and checkout refuse more than is left.
+- A gift set takes from its items' stock. An item counted by option can't go in a gift set,
+  because the set doesn't ask which option.
+- Products with 3 or fewer left appear under Needs attention. Two customers paying for the
+  last one at the same moment can oversell by one; Needs attention then shows it as below zero.
+
+### Recipe editor
+
+- **On your Mac**, saving writes the file in `content/recipes/` and the blog updates at once.
+  Nothing goes online until you commit and push as usual.
+- **On the live site**, saving commits the file to GitHub, and Cloudflare Pages rebuilds the
+  site (about a minute) if the Pages project is connected to the repository. Set these server
+  secrets: `SJT_GITHUB_TOKEN` (a fine-grained GitHub token for this one repository with
+  **Contents: read and write** and nothing else), `SJT_GITHUB_REPO` (`owner/name`), and
+  optionally `SJT_GITHUB_BRANCH` (default `main`) and `SJT_GITHUB_RECIPES_PATH` (default
+  `projects/02-smoothie-blog-app/content/recipes`). Commit messages name the recipe, not you
+  (the repository is public).
+- If someone else saved the same recipe after you opened it, your save is refused rather than
+  overwriting theirs; open it again.
+- Photos are a web address (`https://`) or a file you've added to `public/`. Uploading photos
+  from the editor isn't built yet.
+- Recipes aren't deleted from admin: move one to drafts to take it off the blog.
 
 ### Housekeeping
 
@@ -86,6 +119,10 @@ expired sign-ins. Each cleanup is listed in Activity.
    be saved, and admin lists those orders under Needs attention.
 7. **Reply address (optional).** Set `SJT_EMAIL_REPLY_TO` if customers' replies to emails
    should go somewhere other than the From address.
+8. **Recipe editor on the live site.** Connect the Cloudflare Pages project to the GitHub
+   repository and set `SJT_GITHUB_TOKEN` and `SJT_GITHUB_REPO` (see Recipe editor above).
+9. **Stock.** Set counts in Products for anything you keep on hand; leave print-on-demand
+   products as Made to order.
 
 ## Where the code is
 
@@ -95,6 +132,9 @@ expired sign-ins. Each cleanup is listed in Activity.
 | Record types and the `Store` interface | `server/types.ts` |
 | Local file database | `server/store-file.ts` |
 | Emails (Resend) | `server/email.ts` |
+| Stock rules (shared by shop, checkout and server) | `content/shop-pricing.ts` |
+| Recipe editor: form ⇄ Markdown, checks | `content/recipe-form.ts`, `content/recipe-parse.ts` |
+| Recipe editor: saving on the Mac / to GitHub | `server/recipes-folder.ts`, `server/recipes-github.ts` |
 | Cloudflare Pages route | `functions/api/[[path]].ts` |
 | Account and sign-in pages | `src/account/` |
 | Customer service pages | `src/help/HelpPages.tsx` |

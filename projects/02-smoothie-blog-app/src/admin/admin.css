@@ -21,7 +21,7 @@
 .admin-primary, .admin-secondary { display: inline-block; border-radius: 999px; padding: 10px 18px; font: 500 14px 'DM Sans', sans-serif; cursor: pointer; text-decoration: none; text-align: center; }
 .admin-primary { background: #26332a; color: #fff !important; border: 1px solid #26332a; }
 .admin-secondary { background: #fff; color: #26332a; border: 1px solid #cfd4c3; }
-.admin-primary.small { padding: 6px 14px; font-size: 13px; }
+.admin-primary.small, .admin-secondary.small { padding: 6px 14px; font-size: 13px; }
 .admin-back { background: none; border: 0; padding: 0; margin-bottom: 12px; color: #526b49; font: 14px 'DM Sans', sans-serif; cursor: pointer; }
 
 .admin-warnings { margin: 8px 0 20px; padding: 14px 16px; border-radius: 12px; background: #fbf3e3; color: #6b4e17; font-size: 14px; }
@@ -169,4 +169,43 @@ button.admin-tile:hover { border-color: #26332a; }
   .slip-check { font-size: 14pt; width: 24px; }
   .slip-gift blockquote { margin: 4px 0 0; padding: 6px 10px; border-left: 2px solid #000; font-style: italic; }
   .packing-slip footer { margin-top: 18px; font-size: 9pt; color: #333; }
+}
+
+/* Products: stock */
+.admin-stock { min-width: 170px; }
+.admin-stock > select { margin-right: 6px; }
+.admin-option-stock { display: grid; gap: 4px; margin-top: 6px; }
+.admin-option-stock label { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-size: 12px; }
+.admin-option-stock input { width: 56px; flex: none; }
+.admin-option-stock label.low span { color: #a2533f; font-weight: 600; }
+.admin-stock-now { display: block; margin-top: 4px; color: #7a8572; }
+.admin-stock-now.low { color: #a2533f; font-weight: 600; }
+
+/* Blog: recipe editor */
+.admin-link { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: #26332a; text-align: left; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.admin-ok { padding: 10px 12px; border-radius: 8px; background: #edf4e6; color: #35502b; font-size: 14px; }
+.admin-recipe-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 0 0 18px; font-size: 13px; }
+.admin-recipe-bar a { color: #26332a; }
+.admin-tabs { display: inline-flex; margin-left: auto; border: 1px solid #cfd4c3; border-radius: 999px; overflow: hidden; }
+.admin-tabs button { padding: 7px 16px; border: 0; background: #fff; font: 600 13px 'DM Sans', sans-serif; color: #4b5a4c; cursor: pointer; }
+.admin-tabs button.active { background: #26332a; color: #fff; }
+.admin-recipe-form { display: grid; gap: 18px; }
+.admin-recipe-form fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 18px; margin: 0; padding: 16px 18px 12px; border: 1px solid #e1e4d8; border-radius: 12px; background: #fff; }
+.admin-recipe-form legend { padding: 0 6px; font: 600 15px 'Fraunces', serif; color: #26332a; }
+.admin-recipe-form fieldset > p, .admin-recipe-form .admin-field.wide, .admin-ingredients, .admin-recipe-form fieldset > button, .admin-recipe-photo { grid-column: 1 / -1; }
+.admin-field.small input { max-width: 110px; }
+.admin-field small { color: #7a8572; }
+.admin-recipe-photo { max-width: 320px; max-height: 200px; object-fit: cover; border-radius: 10px; margin: 4px 0 10px; }
+.admin-ingredients { display: grid; gap: 8px; margin-bottom: 10px; }
+.admin-ingredient { display: grid; grid-template-columns: 80px 120px 1fr auto; gap: 8px; align-items: center; }
+.admin-ingredient input { padding: 8px 10px; border: 1px solid #cfd4c3; border-radius: 8px; font: 14px 'DM Sans', sans-serif; min-width: 0; }
+.admin-recipe-form fieldset > button { justify-self: start; margin-bottom: 8px; }
+.admin-recipe-actions { position: sticky; bottom: 0; z-index: 2; display: grid; gap: 8px; margin-top: 18px; padding: 14px 0; background: linear-gradient(transparent, #faf8f2 18%); }
+.admin-recipe-actions > div { display: flex; gap: 10px; flex-wrap: wrap; }
+.admin-recipe-actions p { margin: 0; }
+.admin-recipe-preview { border: 1px solid #e1e4d8; border-radius: 14px; overflow: hidden; background: #fffdf8; }
+@media (max-width: 640px) {
+  .admin-ingredient { grid-template-columns: 64px 1fr; }
+  .admin-ingredient input:nth-child(3) { grid-column: 1 / -1; }
+  .admin-tabs { margin-left: 0; }
 }

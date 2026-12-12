@@ -2,14 +2,14 @@
 // in SJT_ADMIN_EMAILS); the server checks this on every request, not just this page.
 
 import { useCallback, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
-import recipes from 'virtual:sjt-recipes';
-import { recipePath } from '../../content/recipe-schema';
-import { money, type ProductStatus } from '../../content/shop-pricing';
+import { money, stockOptionNames, type OptionStock, type ProductStatus } from '../../content/shop-pricing';
+import { products } from '../../content/shop-catalog';
 import {
   MESSAGE_TOPICS, ORDER_STATUS_LABELS,
   publicOrder, type AuditEntry, type Customer, type EmailRecord, type Message, type MessageTopic, type Order, type OrderStatus, type TrafficDay,
 } from '../../server/types';
 import { downloadCsv, PackingSlips, RefundPanel } from './OrderTools';
+import { Blog } from './RecipeEditor';
 import { OrderTracker } from '../account/OrderTracker';
 import { SignIn } from '../account/AccountPages';
 import { api, signOut, useSession } from '../serverApi';
@@ -95,7 +95,7 @@ export function AdminApp({ onNavigate }: Nav) {
       {section === 'emails' && <Emails />}
       {section === 'activity' && <Activity />}
       {section === 'traffic' && <Traffic />}
-      {section === 'blog' && <Blog />}
+      {section === 'blog' && <Blog key={visit} head={(title, children) => <Head title={title}>{children}</Head>} />}
       {section === 'social' && <Social />}
       {section === 'health' && <Health />}
     </div>
@@ -108,7 +108,7 @@ function Head({ title, children }: { title: string; children?: ReactNode }) {
 
 // ------------------------------------------------------------ overview
 
-type HealthInfo = { store: string; files: string; stripe: 'none' | 'test' | 'live' | 'live-refused'; email: boolean; devLoginLinks: boolean; adminCount: number; shopOpen: boolean };
+type HealthInfo = { store: string; files: string; recipes: string; stripe: 'none' | 'test' | 'live' | 'live-refused'; email: boolean; devLoginLinks: boolean; adminCount: number; shopOpen: boolean };
 type OverviewData = {
   orders30: number; revenue30: number; toFulfil: number; practice: number; customers: number; newCustomers30: number;
   openMessages: number; views7: number; recentOrders: Order[]; health: HealthInfo;
@@ -117,6 +117,7 @@ type OverviewData = {
     noTracking: { number: string; name: string }[];
     missingFiles: { number: string; name: string }[];
     unanswered: { id: string; since: string; name: string; topic: string }[];
+    lowStock: { id: string; name: string; left: number }[];
   };
 };
 
@@ -154,6 +155,7 @@ function NeedsAttention({ attention, open }: { attention: OverviewData['attentio
     { title: 'Paid over 2 days ago, not started', hint: 'Start making these, or mark them Being made.', items: attention.waiting.map((item) => ({ key: item.number, label: `${item.number} · ${item.name}`, detail: `paid ${ago(item.since)} ago`, go: () => open('orders', item.number) })) },
     { title: 'Messages with no reply after 24 hours', hint: 'Reply from the inbox.', items: attention.unanswered.map((item) => ({ key: item.id, label: `${item.name} · ${item.topic}`, detail: `${ago(item.since)} ago`, go: () => open('inbox', item.id) })) },
     { title: 'Customer image missing', hint: 'The print file didn’t upload: ask the customer for their image.', items: attention.missingFiles.map((item) => ({ key: item.number, label: `${item.number} · ${item.name}`, go: () => open('orders', item.number) })) },
+    { title: 'Low on stock', hint: 'Restock, or set more in Products. Below zero means more was sold than you had.', items: attention.lowStock.map((item) => ({ key: item.name, label: item.name, detail: item.left <= 0 ? (item.left < 0 ? `oversold by ${-item.left}` : 'sold out') : `${item.left} left`, go: () => open('products') })) },
     { title: 'Shipped without tracking', hint: 'Add the tracking number so the customer can follow it.', items: attention.noTracking.map((item) => ({ key: item.number, label: `${item.number} · ${item.name}`, go: () => open('orders', item.number) })) },
   ].filter((group) => group.items.length);
   if (!groups.length) return <p className="admin-all-clear">✓ Nothing needs attention right now.</p>;
@@ -413,21 +415,39 @@ function CustomerDetail({ email, onBack, onDeleted, openOrder }: { email: string
 
 // ------------------------------------------------------------ products
 
-type ProductRow = { id: string; name: string; category: string; stage: string; status: ProductStatus; price?: number };
+type ProductRow = { id: string; name: string; category: string; stage: string; status: ProductStatus; price?: number; stock?: number; optionStock?: OptionStock };
+type StockMode = 'made' | 'count' | 'option';
+type ProductDraft = { status: ProductStatus; price: string; mode: StockMode; stock: string; option: string; counts: Record<string, string> };
+
+// Options a product's stock can be counted by: ones with fixed values the customer picks.
+const stockOptions = (id: string) => { const names = stockOptionNames(id); return (products.find((item) => item.id === id)?.details?.options || []).filter((option) => names.includes(option.name)); };
 
 function Products() {
   const { data, error, setData } = useAdminData<{ products: ProductRow[] }>('/api/admin/products');
-  const [drafts, setDrafts] = useState<Record<string, { status: ProductStatus; price: string }>>({});
+  const [drafts, setDrafts] = useState<Record<string, ProductDraft>>({});
   const [messages, setMessages] = useState<Record<string, string>>({});
   if (!data) return <><Head title="Products" /><Loading error={error} /></>;
 
-  const draftFor = (row: ProductRow) => drafts[row.id] || { status: row.status, price: row.price ? (row.price / 100).toFixed(2) : '' };
+  const draftFor = (row: ProductRow): ProductDraft => drafts[row.id] || {
+    status: row.status, price: row.price ? (row.price / 100).toFixed(2) : '',
+    mode: row.optionStock ? 'option' : typeof row.stock === 'number' ? 'count' : 'made',
+    stock: typeof row.stock === 'number' ? String(row.stock) : '',
+    option: row.optionStock?.option || stockOptions(row.id)[0]?.name || '',
+    counts: Object.fromEntries(Object.entries(row.optionStock?.counts || {}).map(([value, n]) => [value, String(n)])),
+  };
+  const change = (row: ProductRow, patch: Partial<ProductDraft>) => setDrafts({ ...drafts, [row.id]: { ...draftFor(row), ...patch } });
+
   async function save(row: ProductRow) {
     const draft = draftFor(row);
     const price = draft.price ? Math.round(Number(draft.price) * 100) : undefined;
-    const result = await api<{ product: ProductRow }>(`/api/admin/products/${row.id}`, { method: 'PATCH', body: { status: draft.status, price } });
+    const body = {
+      status: draft.status, price,
+      stock: draft.mode === 'count' ? Number(draft.stock || 0) : null,
+      optionStock: draft.mode === 'option' ? { option: draft.option, counts: Object.fromEntries(Object.entries(draft.counts).map(([value, n]) => [value, Number(n || 0)])) } : null,
+    };
+    const result = await api<{ product: ProductRow }>(`/api/admin/products/${row.id}`, { method: 'PATCH', body });
     if (!result.ok) { setMessages({ ...messages, [row.id]: result.error }); return; }
-    setData({ products: data!.products.map((item) => item.id === row.id ? { ...item, ...result.data.product } : item) });
+    setData({ products: data!.products.map((item) => item.id === row.id ? { ...item, stock: undefined, optionStock: undefined, ...result.data.product } : item) });
     setDrafts(({ [row.id]: _done, ...rest }) => rest);
     setMessages({ ...messages, [row.id]: 'Saved' });
     void refreshProductSettings();
@@ -435,20 +455,34 @@ function Products() {
 
   return <>
     <Head title="Products" />
-    <p className="admin-muted"><strong>Available</strong>: shows in the shop and can be bought. <strong>Coming soon</strong>: shows, can’t be bought yet. <strong>Hidden</strong>: not shown. Prices are test prices until launch. Product descriptions, options and photos are edited in <code>content/shop-catalog.ts</code>.</p>
-    <div className="admin-table-wrap"><table className="admin-table">
-      <thead><tr><th>Product</th><th>Stage</th><th>In the shop</th><th>Price (USD)</th><th /></tr></thead>
+    <p className="admin-muted"><strong>Available</strong>: shows in the shop and can be bought. <strong>Coming soon</strong>: shows, can’t be bought yet. <strong>Hidden</strong>: not shown. Prices are test prices until launch.</p>
+    <p className="admin-muted"><strong>Stock</strong>: <em>Made to order</em> has no limit (print on demand). <em>Count</em> is how many are left: it goes down when an order is paid and back up when one is cancelled or fully refunded, the shop shows “Only 3 left” and “Sold out”, and checkout refuses more than there is. <em>By option</em> keeps a count for each value of one option, such as each colour. Gift sets take from their items’ stock. Product descriptions, options and photos are edited in <code>content/shop-catalog.ts</code>.</p>
+    <div className="admin-table-wrap"><table className="admin-table admin-products">
+      <thead><tr><th>Product</th><th>In the shop</th><th>Price (USD)</th><th>Stock</th><th /></tr></thead>
       <tbody>{data.products.map((row) => {
         const draft = draftFor(row);
         const changed = Boolean(drafts[row.id]);
-        return <tr key={row.id}>
-          <td><a href={`/shop/${row.id}`} target="_blank" rel="noopener noreferrer">{row.name}</a><br /><small>{row.category}</small></td>
-          <td><small>{row.stage}</small></td>
-          <td><select value={draft.status} onChange={(event) => setDrafts({ ...drafts, [row.id]: { ...draft, status: event.target.value as ProductStatus } })} aria-label={`${row.name} status`}>
+        const options = stockOptions(row.id);
+        const optionValues = options.find((option) => option.name === draft.option)?.values || [];
+        const lowest = row.optionStock ? Math.min(...Object.values(row.optionStock.counts)) : row.stock;
+        return <tr key={row.id} className="static">
+          <td><a href={`/shop/${row.id}`} target="_blank" rel="noopener noreferrer">{row.name}</a><br /><small>{row.category} · {row.stage}</small></td>
+          <td><select value={draft.status} onChange={(event) => change(row, { status: event.target.value as ProductStatus })} aria-label={`${row.name} status`}>
             <option value="available">Available</option><option value="coming-soon">Coming soon</option><option value="hidden">Hidden</option>
           </select></td>
-          <td><input className="admin-price" inputMode="decimal" value={draft.price} onChange={(event) => setDrafts({ ...drafts, [row.id]: { ...draft, price: event.target.value } })} aria-label={`${row.name} price`} /></td>
-          <td>{changed ? <button type="button" className="admin-primary small" onClick={() => save(row)}>Save</button> : <small className="admin-muted">{messages[row.id] || ''}</small>}{changed && messages[row.id] && messages[row.id] !== 'Saved' && <small className="admin-error">{messages[row.id]}</small>}</td>
+          <td>{row.id === 'gift-set' ? <small className="admin-muted">Sum of its items</small> : <input className="admin-price" inputMode="decimal" value={draft.price} onChange={(event) => change(row, { price: event.target.value })} aria-label={`${row.name} price`} />}</td>
+          <td className="admin-stock">{row.id === 'gift-set' ? <small className="admin-muted">Uses its items’ stock</small> : <>
+            <select value={draft.mode} onChange={(event) => change(row, { mode: event.target.value as StockMode })} aria-label={`${row.name} stock`}>
+              <option value="made">Made to order</option><option value="count">Count</option>{options.length > 0 && <option value="option">By option</option>}
+            </select>
+            {draft.mode === 'count' && <input className="admin-price" inputMode="numeric" value={draft.stock} onChange={(event) => change(row, { stock: event.target.value.replace(/\D/g, '') })} aria-label={`${row.name} stock count`} placeholder="0" />}
+            {draft.mode === 'option' && <div className="admin-option-stock">
+              {options.length > 1 && <select value={draft.option} onChange={(event) => change(row, { option: event.target.value, counts: {} })} aria-label={`${row.name}: count stock by`}>{options.map((option) => <option key={option.name}>{option.name}</option>)}</select>}
+              {optionValues.map((value) => <label key={value} className={!changed && Number(draft.counts[value] || 0) <= 3 ? 'low' : ''}><span>{value}</span><input inputMode="numeric" aria-label={`${row.name}, ${value}: stock`} value={draft.counts[value] ?? ''} placeholder="0" onChange={(event) => change(row, { counts: { ...draft.counts, [value]: event.target.value.replace(/\D/g, '') } })} /></label>)}
+            </div>}
+            {!changed && draft.mode === 'count' && <small className={`admin-stock-now ${typeof lowest === 'number' && lowest <= 3 ? 'low' : ''}`}>{typeof lowest === 'number' && lowest <= 0 ? 'Sold out' : typeof lowest === 'number' && lowest <= 3 ? 'Low' : 'In stock'}</small>}
+          </>}</td>
+          <td>{changed ? <><button type="button" className="admin-primary small" onClick={() => void save(row)}>Save</button> <button type="button" className="account-text-button" onClick={() => setDrafts(({ [row.id]: _undo, ...rest }) => rest)}>Undo</button></> : <small className="admin-muted">{messages[row.id] || ''}</small>}{changed && messages[row.id] && messages[row.id] !== 'Saved' && <small className="admin-error">{messages[row.id]}</small>}</td>
         </tr>;
       })}</tbody>
     </table></div>
@@ -576,26 +610,6 @@ function Traffic() {
   </>;
 }
 
-// ------------------------------------------------------------ blog
-
-function Blog() {
-  const published = recipes.filter((recipe) => !recipe.draft);
-  const drafts = recipes.filter((recipe) => recipe.draft);
-  return <>
-    <Head title="Blog" />
-    <p className="admin-muted">{published.length} published, {drafts.length} draft{drafts.length === 1 ? '' : 's'}{import.meta.env.DEV ? '' : ' (drafts only show here in the local preview)'}. Recipes are Markdown files in <code>content/recipes/</code>: edit a file, then commit and push to publish. How to write one: <code>content/README.md</code>. A drafts-and-publish editor here is on the to-do list.</p>
-    <div className="admin-table-wrap"><table className="admin-table">
-      <thead><tr><th /><th>Recipe</th><th>Type</th><th>Goal</th><th>Status</th></tr></thead>
-      <tbody>{[...drafts, ...published].map((recipe) => <tr key={recipe.id}>
-        <td><img className="admin-thumb" src={recipe.image.replace('w=1000', 'w=120')} alt="" loading="lazy" /></td>
-        <td><a href={recipePath(recipe.id)} target="_blank" rel="noopener noreferrer">{recipe.title}</a><br /><small className="admin-mono">{recipe.id}</small></td>
-        <td>{recipe.type}</td><td>{recipe.goal}</td>
-        <td><span className={`admin-badge ${recipe.draft ? 'status-awaiting-payment' : 'status-delivered'}`}>{recipe.draft ? 'Draft' : 'Published'}</span></td>
-      </tr>)}</tbody>
-    </table></div>
-  </>;
-}
-
 // ------------------------------------------------------------ social, email and forms
 
 function Social() {
@@ -667,6 +681,7 @@ function Health() {
     [data.stripe === 'test' || data.stripe === 'live', 'Payments (Stripe)', { none: 'Not connected: checkout offers practice orders only. See docs/CHECKOUT.md.', test: 'Test mode: test cards only, no real money.', live: 'LIVE: real payments are on.', 'live-refused': 'A live key is set but live payments aren’t switched on (SJT_ALLOW_LIVE_PAYMENTS).' }[data.stripe]],
     [data.email, 'Email service', data.email ? 'Sign-in links, order confirmations, replies, refunds, shipping emails and admin alerts are sent.' : data.devLoginLinks ? 'Not set up. On this Mac, sign-in links show on the page and other emails are kept in Emails as previews.' : 'Not set up: customers can’t sign in or get order emails.'],
     [data.shopOpen, 'Shop open to customers', data.shopOpen ? 'Open (SJT_SHOP_OPEN=true): customers can sign in, order and send messages.' : 'Closed until launch: only admins can sign in, order or send messages. Set SJT_SHOP_OPEN=true to open it.'],
+    [data.recipes !== 'None', 'Recipe editor', data.recipes === 'None' ? 'Not connected: recipes are edited as files in content/recipes. Set SJT_GITHUB_TOKEN and SJT_GITHUB_REPO to edit them here.' : data.recipes],
     [data.files !== 'None' && !data.files.startsWith('Local'), 'Design file storage', data.files === 'None' ? 'Not connected: designs with a customer’s own image can’t be saved. Bind an R2 bucket as SJT_UPLOADS.' : data.files.startsWith('Local') ? `${data.files}. Fine for testing; the live site needs Cloudflare R2.` : data.files],
     [data.adminCount > 0, 'Admins', `${data.adminCount} admin email${data.adminCount === 1 ? '' : 's'} (SJT_ADMIN_EMAILS).`],
     [Boolean(import.meta.env.VITE_MAPBOX_ACCESS_TOKEN), 'Nearby map (Mapbox)', import.meta.env.VITE_MAPBOX_ACCESS_TOKEN ? 'Token set. Remember to restrict it to your web addresses.' : 'No token: the Nearby map can’t load.'],

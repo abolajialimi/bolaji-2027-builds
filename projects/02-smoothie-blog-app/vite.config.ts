@@ -7,6 +7,7 @@ import { recipePageHtml, sitemapXml } from './content/recipe-pages';
 import { products } from './content/shop-catalog';
 import { handleApi, type ApiEnv } from './server/api';
 import { fileStore, localFiles } from './server/store-file';
+import { recipeFolder } from './server/recipes-folder';
 import type { Connect } from 'vite';
 
 const RECIPES_DIR = fileURLToPath(new URL('./content/recipes', import.meta.url));
@@ -106,6 +107,8 @@ function sjtProductStills(root: string): Plugin {
 function sjtApi(env: ApiEnv, dataFile: string): Plugin {
   const store = fileStore(dataFile);
   const files = localFiles(dataFile.replace(/[^/]+$/, 'uploads'));
+  // Admin's recipe editor saves straight into content/recipes on this Mac (never to GitHub).
+  const recipes = recipeFolder(RECIPES_DIR);
   const handler: Connect.NextHandleFunction = (req, res, next) => {
     if (!req.url?.startsWith('/api/')) return next();
     const chunks: Buffer[] = [];
@@ -116,7 +119,7 @@ function sjtApi(env: ApiEnv, dataFile: string): Plugin {
       for (const [name, value] of Object.entries(req.headers)) if (typeof value === 'string') headers.set(name, value);
       const hasBody = req.method !== 'GET' && req.method !== 'HEAD';
       const request = new Request(`http://${req.headers.host}${req.url}`, { method: req.method, headers, body: hasBody ? Buffer.concat(chunks) : undefined });
-      const response = await handleApi(request, env, store, files);
+      const response = await handleApi(request, env, store, files, recipes);
       res.statusCode = response.status;
       response.headers.forEach((value, name) => { if (name !== 'set-cookie') res.setHeader(name, value); });
       const cookies = response.headers.getSetCookie();

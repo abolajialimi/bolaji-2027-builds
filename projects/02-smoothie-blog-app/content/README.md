@@ -2,6 +2,8 @@
 
 Every recipe on `/blog` is one Markdown file in `content/recipes/`. To add a post you add a file. No code changes.
 
+You can also write and edit recipes in a form at **/admin → Blog** (with a preview). It saves the same kind of file, checked the same way. See `docs/ACCOUNTS-AND-ADMIN.md`.
+
 ## Weekly steps
 
 1. Copy the newest file in `recipes/` and rename it with the next number, for example `21-beet-power.md`.

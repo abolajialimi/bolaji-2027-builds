@@ -345,3 +345,8 @@ button, input { font: inherit; }
   .header-tools .saved-button span { margin-left: 4px; }
   .site-header .wordmark > span:last-child { display: none; }
 }
+
+/* Product page: stock */
+.product-stock { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: #4f6b43; }
+.product-stock.low { color: #a2533f; }
+.product-stock.out { color: #7d5a4f; }
