@@ -277,3 +277,16 @@ button.admin-tile:hover { border-color: #26332a; }
   .board-column { scroll-snap-align: start; }
   .board-dialog-row { grid-template-columns: 1fr; }
 }
+/* Launch board: blog vs shop */
+button.board-stat { text-align: left; font: inherit; cursor: pointer; }
+.board-stat.launch-blog { border-left: 5px solid #5d8a4c; }
+.board-stat.launch-shop { border-left: 5px solid #8a5cb8; }
+.board-stat.active { box-shadow: 0 0 0 2px #26332a; }
+.board-chip.area-blog { background: #4f7f40; color: #fff; }
+.board-chip.area-shop { background: #7a4fa8; color: #fff; }
+.board-chip.area-both { background: #56625a; color: #fff; }
+.board-launch { display: inline-flex; border: 1px solid #cfd4c3; border-radius: 999px; overflow: hidden; }
+.board-launch button { padding: 7px 14px; border: 0; background: #fff; font: 600 13px 'DM Sans', sans-serif; color: #4b5a4c; cursor: pointer; }
+.board-launch button + button { border-left: 1px solid #cfd4c3; }
+.board-launch button.active { background: #26332a; color: #fff; }
+.board-launch-note { margin: -4px 0 12px; }

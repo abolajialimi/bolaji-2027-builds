@@ -3,13 +3,15 @@
 // (SJT_TEAM_EMAILS, for interns) can use it; team members see nothing else in admin.
 
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react';
-import { MILESTONES, OWNER_SUGGESTIONS, TASK_STATUSES, type MilestoneId, type Task, type TaskStatus } from '../../content/launch-plan';
+import { AREAS, blocksLaunch, MILESTONES, OWNER_SUGGESTIONS, TASK_STATUSES, type Area, type MilestoneId, type Task, type TaskStatus } from '../../content/launch-plan';
 import { api } from '../serverApi';
 
 const STATUS_NAME = Object.fromEntries(TASK_STATUSES) as Record<TaskStatus, string>;
 const MILESTONE_NAME = Object.fromEntries(MILESTONES.map((item) => [item.id, item.name])) as Record<MilestoneId, string>;
 const shortMilestone = (id: MilestoneId) => MILESTONE_NAME[id].replace(/ · .*/, '');
 const DONE_SHOWN = 6;
+const AREA_NAME = Object.fromEntries(AREAS) as Record<Area, string>;
+const blockerLabel = (area: Area) => area === 'blog' ? 'Blocks blog launch' : area === 'shop' ? 'Blocks shop launch' : 'Blocks blog + shop';
 
 type Draft = Partial<Task> & { title: string };
 
@@ -19,6 +21,8 @@ export function LaunchBoard({ head }: { head: (title: string, children?: ReactNo
   const [milestone, setMilestone] = useState<MilestoneId | 'all'>('all');
   const [owner, setOwner] = useState('all');
   const [blockersOnly, setBlockersOnly] = useState(false);
+  // Blog: what the blog needs (blog and shared tasks). Shop: what the shop needs (shop and shared).
+  const [launch, setLaunch] = useState<'all' | 'blog' | 'shop'>('all');
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState<Draft | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
@@ -35,10 +39,13 @@ export function LaunchBoard({ head }: { head: (title: string, children?: ReactNo
 
   const words = search.trim().toLowerCase();
   const shown = tasks.filter((task) => (milestone === 'all' || task.milestone === milestone) && (owner === 'all' || task.owner === owner) && (!blockersOnly || task.launchBlocker)
+    && (launch === 'all' || task.area === launch || task.area === 'both')
     && (!words || `${task.title} ${task.notes || ''} ${task.waitingOn || ''} ${task.owner}`.toLowerCase().includes(words)));
   const column = (status: TaskStatus) => shown.filter((task) => task.status === status).sort((a, b) => Number(b.priority === 'high') - Number(a.priority === 'high') || Number(b.launchBlocker) - Number(a.launchBlocker) || a.order - b.order);
 
-  const openBlockers = tasks.filter((task) => task.launchBlocker && task.status !== 'done');
+  const blogBlockers = tasks.filter((task) => blocksLaunch(task, 'blog'));
+  const shopBlockers = tasks.filter((task) => blocksLaunch(task, 'shop'));
+  const showLaunch = (which: 'blog' | 'shop') => { setLaunch(which); setBlockersOnly(true); setMilestone('all'); };
   const blockedNow = tasks.filter((task) => task.status === 'blocked');
   // The next milestone: the first one with work left.
   const upNext = MILESTONES.find((item) => tasks.some((task) => task.milestone === item.id && task.status !== 'done'));
@@ -90,8 +97,9 @@ export function LaunchBoard({ head }: { head: (title: string, children?: ReactNo
     draggable onDragStart={(event) => { event.dataTransfer.setData('text/plain', task.id); event.dataTransfer.effectAllowed = 'move'; setDragging(task.id); }} onDragEnd={() => { setDragging(null); setOver(null); }}>
     <button type="button" className="board-card-open" onClick={() => setEditing({ ...task })} aria-label={`${task.title}. ${STATUS_NAME[task.status]}. Open to edit.`}>
       <span className="board-card-tags">
+        <span className={`board-chip area-${task.area}`}>{AREA_NAME[task.area]}</span>
         <span className={`board-chip m-${task.milestone}`}>{shortMilestone(task.milestone)}</span>
-        {task.launchBlocker && task.status !== 'done' && <span className="board-chip blocker">Launch blocker</span>}
+        {task.launchBlocker && task.status !== 'done' && <span className="board-chip blocker">{blockerLabel(task.area)}</span>}
         {task.priority === 'high' && task.status !== 'done' && <span className="board-chip high">High</span>}
       </span>
       <strong>{task.title}</strong>
@@ -105,11 +113,12 @@ export function LaunchBoard({ head }: { head: (title: string, children?: ReactNo
   </li>;
 
   return <>
-    {head('Launch board', <button type="button" className="admin-primary" onClick={() => setEditing({ title: '', milestone: upNext?.id || 'p3', status: 'todo', owner: 'Unassigned', priority: 'normal', launchBlocker: false })}>Add task</button>)}
+    {head('Launch board', <button type="button" className="admin-primary" onClick={() => setEditing({ title: '', milestone: upNext?.id || 'p3', area: launch === 'all' ? 'both' : launch, status: 'todo', owner: 'Unassigned', priority: 'normal', launchBlocker: false })}>Add task</button>)}
     <p className="admin-muted">Everything left between here and launch. Drag a card to another column, or use its menu. Open a card to change who owns it, add notes, or say what it’s waiting on.</p>
 
     <div className="board-summary">
-      <div className={`board-stat ${openBlockers.length ? 'warn' : 'ok'}`}><strong>{openBlockers.length}</strong><span>launch blocker{openBlockers.length === 1 ? '' : 's'} left</span></div>
+      <button type="button" className={`board-stat launch-blog ${blogBlockers.length ? 'warn' : 'ok'} ${launch === 'blog' && blockersOnly ? 'active' : ''}`} onClick={() => showLaunch('blog')}><strong>{blogBlockers.length || '✓'}</strong><span>{blogBlockers.length ? `blocker${blogBlockers.length === 1 ? '' : 's'} before the blog can go live` : 'Blog ready to go live'}</span></button>
+      <button type="button" className={`board-stat launch-shop ${shopBlockers.length ? 'warn' : 'ok'} ${launch === 'shop' && blockersOnly ? 'active' : ''}`} onClick={() => showLaunch('shop')}><strong>{shopBlockers.length || '✓'}</strong><span>{shopBlockers.length ? `blocker${shopBlockers.length === 1 ? '' : 's'} before the shop can open` : 'Shop ready to open'}</span></button>
       <div className={`board-stat ${blockedNow.length ? 'bad' : 'ok'}`}><strong>{blockedNow.length}</strong><span>blocked</span></div>
       <div className="board-stat"><strong>{tasks.filter((task) => task.status === 'doing').length}</strong><span>in progress</span></div>
       <div className="board-stat"><strong>{Math.round((tasks.filter((task) => task.status === 'done').length / Math.max(1, tasks.length)) * 100)}%</strong><span>done overall</span></div>
@@ -132,11 +141,15 @@ export function LaunchBoard({ head }: { head: (title: string, children?: ReactNo
     </ol>
 
     <div className="admin-filters board-filters">
+      <div className="board-launch" role="group" aria-label="Show tasks for">
+        {([['all', 'Everything'], ['blog', 'Blog launch'], ['shop', 'Shop launch']] as const).map(([key, label]) => <button key={key} type="button" className={launch === key ? 'active' : ''} aria-pressed={launch === key} onClick={() => setLaunch(key)}>{label}</button>)}
+      </div>
       <input type="search" placeholder="Search tasks" value={search} onChange={(event) => setSearch(event.target.value)} aria-label="Search tasks" />
       <select value={owner} onChange={(event) => setOwner(event.target.value)} aria-label="Owner"><option value="all">Everyone</option>{owners.map((name) => <option key={name}>{name}</option>)}</select>
       <label className="board-check"><input type="checkbox" checked={blockersOnly} onChange={(event) => setBlockersOnly(event.target.checked)} /> Launch blockers only</label>
-      {(milestone !== 'all' || owner !== 'all' || blockersOnly || words) && <button type="button" className="account-text-button" onClick={() => { setMilestone('all'); setOwner('all'); setBlockersOnly(false); setSearch(''); }}>Clear filters</button>}
+      {(milestone !== 'all' || owner !== 'all' || blockersOnly || words || launch !== 'all') && <button type="button" className="account-text-button" onClick={() => { setMilestone('all'); setOwner('all'); setBlockersOnly(false); setSearch(''); setLaunch('all'); }}>Clear filters</button>}
     </div>
+    {launch !== 'all' && <p className="admin-muted board-launch-note">{launch === 'blog' ? 'Blog launch: tasks for the blog and the shared ones (marked Blog + shop). The shop stays closed until its own launch.' : 'Shop launch: tasks for the shop and the shared ones (marked Blog + shop).'}</p>}
     {error && <p className="checkout-error" role="alert">{error}</p>}
 
     <div className="board-columns">
@@ -161,13 +174,14 @@ export function LaunchBoard({ head }: { head: (title: string, children?: ReactNo
           <label className="admin-field"><span>Status</span><select value={editing.status} onChange={(event) => setEditing({ ...editing, status: event.target.value as TaskStatus })}>{TASK_STATUSES.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>
           <label className="admin-field"><span>Milestone</span><select value={editing.milestone} onChange={(event) => setEditing({ ...editing, milestone: event.target.value as MilestoneId })}>{MILESTONES.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
         </div>
+        <label className="admin-field"><span>For</span><select value={editing.area} onChange={(event) => setEditing({ ...editing, area: event.target.value as Area })}>{AREAS.map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select><small>Blog + shop: needed before either can go live.</small></label>
         {editing.status === 'blocked' && <label className="admin-field"><span>Waiting on</span><input value={editing.waitingOn || ''} maxLength={200} onChange={(event) => setEditing({ ...editing, waitingOn: event.target.value })} placeholder="e.g. Stripe test keys, a reply from the print partner" /></label>}
         <div className="board-dialog-row">
           <label className="admin-field"><span>Owner</span><input list="board-owners" value={editing.owner || ''} maxLength={40} onChange={(event) => setEditing({ ...editing, owner: event.target.value })} /></label>
           <datalist id="board-owners">{owners.map((name) => <option key={name} value={name} />)}</datalist>
           <label className="admin-field"><span>Priority</span><select value={editing.priority} onChange={(event) => setEditing({ ...editing, priority: event.target.value as Task['priority'] })}><option value="normal">Normal</option><option value="high">High</option></select></label>
         </div>
-        <label className="board-check"><input type="checkbox" checked={Boolean(editing.launchBlocker)} onChange={(event) => setEditing({ ...editing, launchBlocker: event.target.checked })} /> Launch blocker: the site can’t go live until this is done</label>
+        <label className="board-check"><input type="checkbox" checked={Boolean(editing.launchBlocker)} onChange={(event) => setEditing({ ...editing, launchBlocker: event.target.checked })} /> Launch blocker: {editing.area === 'blog' ? 'the blog' : editing.area === 'shop' ? 'the shop' : 'neither the blog nor the shop'} can go live until this is done</label>
         <label className="admin-field"><span>Notes</span><textarea rows={4} maxLength={2000} value={editing.notes || ''} onChange={(event) => setEditing({ ...editing, notes: event.target.value })} placeholder="Steps, links, what was decided" /></label>
         {editing.updatedAt && <p className="admin-muted small">Last changed {new Date(editing.updatedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })} by {editing.updatedBy}</p>}
         <div className="board-dialog-actions">
