@@ -2,7 +2,7 @@
 // link previews (iMessage, WhatsApp, Facebook, X) see the recipe's own title,
 // description and photo without running any JavaScript.
 
-import { amountText, recipePath, type Recipe } from './recipe-schema';
+import { ingredientText, recipePath, type Recipe } from './recipe-schema';
 
 const SITE_NAME = 'SJT — Smoothies, Juices & Tea';
 
@@ -38,7 +38,7 @@ function structuredData(recipe: Recipe, siteUrl?: string) {
     keywords: [recipe.goal, recipe.category, recipe.type].join(', '),
     totalTime: `PT${recipe.time}M`,
     recipeYield: `${recipe.servings} ${recipe.servings === 1 ? 'serving' : 'servings'}`,
-    recipeIngredient: recipe.ingredients.map((item) => `${amountText(item.amount)} ${item.unit} ${item.name}`),
+    recipeIngredient: recipe.ingredients.map((item) => ingredientText(item)),
     recipeInstructions: recipe.steps.map((step) => ({ '@type': 'HowToStep', text: step })),
   };
   if (siteUrl) data.url = `${siteUrl}${recipePath(recipe.id)}`;

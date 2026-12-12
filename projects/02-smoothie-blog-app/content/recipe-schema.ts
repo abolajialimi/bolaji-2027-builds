@@ -44,3 +44,24 @@ export function amountText(amount: number) {
 export function recipePath(id: string) {
   return `/blog/${id}`;
 }
+
+// How an ingredient reads: "1 cup baby spinach", "2 cups oat milk", "½ banana".
+// "whole" is dropped (it's implied), and units take a plural above one.
+const PLURAL_UNITS: Record<string, string> = {
+  cup: 'cups', teaspoon: 'teaspoons', tablespoon: 'tablespoons', slice: 'slices', strip: 'strips',
+  stalk: 'stalks', piece: 'pieces', handful: 'handfuls', thumb: 'thumbs', inch: 'inches', leaf: 'leaves',
+};
+const SINGULAR_UNITS = Object.fromEntries(Object.entries(PLURAL_UNITS).map(([one, many]) => [many, one]));
+
+export function ingredientParts(item: Ingredient, scale = 1) {
+  const amount = item.amount * scale;
+  const unit = item.unit.trim().toLowerCase();
+  const singular = SINGULAR_UNITS[unit] || unit;
+  const shownUnit = singular === 'whole' ? '' : Math.round(amount * 4) / 4 > 1 ? PLURAL_UNITS[singular] || unit : singular;
+  return { quantity: [amountText(amount), shownUnit].filter(Boolean).join(' '), name: item.name };
+}
+
+export function ingredientText(item: Ingredient, scale = 1) {
+  const { quantity, name } = ingredientParts(item, scale);
+  return `${quantity} ${name}`;
+}
