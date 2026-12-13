@@ -10,6 +10,8 @@ calories: ~120-190
 frequency: Enjoy when you want a small, refreshing snack.
 image: https://images.unsplash.com/photo-1579954115545-a95591f28bfc?auto=format&fit=crop&w=1000&q=85
 imageAlt: A strawberry smoothie with fresh strawberries
+keyword: strawberry basil smoothie
+slug: strawberry-basil-smoothie
 ---
 
 ## The story

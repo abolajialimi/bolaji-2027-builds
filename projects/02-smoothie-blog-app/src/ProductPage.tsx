@@ -109,12 +109,6 @@ export function ProductPage({ product, onNavigate }: Props) {
     return () => window.clearTimeout(id);
   }, [added]);
 
-  useEffect(() => {
-    const previous = document.title;
-    document.title = `${product.name} — SJT Shop`;
-    return () => { document.title = previous; };
-  }, [product.name]);
-
   const [viewerFailed, setViewerFailed] = useState(false);
   const onViewerUnavailable = useCallback(() => setViewerFailed(true), []);
   const [spec, setSpec] = useState<DesignSpec>(() => editing?.spec || savedSpec(product.id));

@@ -11,6 +11,7 @@
 // Until launch, SJT_SHOP_OPEN is not 'true' and every customer address above answers
 // "not open yet": only admins can sign in, so the shop can be prepared in admin.
 
+import { isDate, KEEP_DAYS, pageViewsSince, pruneVisits, trackVisit, trafficReport, type TrackInput } from './analytics';
 import { products } from '../content/shop-catalog';
 import { GIFT_SET_ID, settingFor, stockNeeds, stockOptionNames, type OptionStock, type ProductSetting, type ProductSettings, type ProductStatus } from '../content/shop-pricing';
 import { checkOrder, createStripePayment, createStripeRefund, stripeMode, stripePaymentStatus, type CheckoutEnv, type CheckoutRequest } from './checkout';
@@ -18,7 +19,7 @@ import { emailConfigured, sendEmail, type EmailEnv } from './email';
 import {
   MESSAGE_TOPICS, ORDER_STATUS_LABELS, publicMessage, publicOrder,
   type AuditEntry, type Customer, type EmailRecord, type FileStore, type LoginToken, type Message, type MessageTopic, type Order, type OrderStatus,
-  type Session, type Store, type TrafficDay, type UploadRecord,
+  type Session, type Store, type UploadRecord,
 } from './types';
 import { money } from '../content/shop-pricing';
 import { AREAS, MILESTONES, seedArea, seedTasks, TASK_STATUSES, type Task } from '../content/launch-plan';
@@ -366,25 +367,11 @@ async function practiceOrder(ctx: Ctx) {
 
 // ---------------------------------------------------------------- traffic
 
-// Counts a page view: the page and the referring site's name only. No cookies, no IP address,
-// nothing that identifies the visitor.
+// Counts a page view, or the moment someone leaves a page (server/analytics.ts says how,
+// without cookies or saving anyone's internet address).
 async function track({ request, store }: Ctx) {
   if (!store) return new Response(null, { status: 204 });
-  const input = await body<{ path?: string; ref?: string }>(request);
-  const path = clean(input?.path, 120);
-  if (!path.startsWith('/') || path.startsWith('/admin') || path.startsWith('/api')) return new Response(null, { status: 204 });
-  let ref = '';
-  try { ref = input?.ref ? new URL(input.ref).hostname.replace(/^www\./, '') : ''; } catch { /* not a web address */ }
-  const date = now().slice(0, 10);
-  const host = new URL(request.url).hostname;
-  await store.update<TrafficDay>('traffic', date, (current) => {
-    const day = current || { date, total: 0, views: {}, refs: {} };
-    return {
-      ...day, total: day.total + 1,
-      views: { ...day.views, [path]: (day.views[path] || 0) + 1 },
-      refs: ref && ref !== host ? { ...day.refs, [ref]: (day.refs[ref] || 0) + 1 } : day.refs,
-    };
-  });
+  try { await trackVisit(request, store, (await body<TrackInput>(request)) || undefined); } catch { /* counting never breaks a page */ }
   return new Response(null, { status: 204 });
 }
 
@@ -547,8 +534,8 @@ async function admin(ctx: Ctx, route: string, method: string) {
 
   if (section === 'overview' && method === 'GET') {
     await cleanUp(ctx);
-    const [orders, customers, messages, traffic] = await Promise.all([
-      store.list<Order>('orders'), store.list<Customer>('customers'), store.list<Message>('messages'), store.list<TrafficDay>('traffic'),
+    const [orders, customers, messages] = await Promise.all([
+      store.list<Order>('orders'), store.list<Customer>('customers'), store.list<Message>('messages'),
     ]);
     const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
     const placed = orders.filter((order) => order.status !== 'awaiting-payment');
@@ -561,7 +548,7 @@ async function admin(ctx: Ctx, route: string, method: string) {
       customers: customers.length,
       newCustomers30: customers.filter((customer) => customer.createdAt > since(30)).length,
       openMessages: messages.filter((message) => message.status !== 'closed').length,
-      views7: traffic.filter((day) => day.date >= since(7).slice(0, 10)).reduce((sum, day) => sum + day.total, 0),
+      views7: await pageViewsSince(store, since(7).slice(0, 10)),
       recentOrders: placed.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5),
       attention: { ...needsAttention(placed, messages), lowStock: lowStock(await productSettings(store)) },
       health: health(ctx),
@@ -723,8 +710,13 @@ async function admin(ctx: Ctx, route: string, method: string) {
   }
 
   if (section === 'traffic' && method === 'GET') {
-    const days = (await store.list<TrafficDay>('traffic')).sort((a, b) => a.date.localeCompare(b.date)).slice(-60);
-    return json({ days });
+    // ?from=2026-12-01&to=2026-12-31 (at most 400 days); the last 30 days if left out.
+    const today = now().slice(0, 10);
+    const to = isDate(ctx.url.searchParams.get('to')) ? ctx.url.searchParams.get('to')! : today;
+    const from = isDate(ctx.url.searchParams.get('from')) ? ctx.url.searchParams.get('from')! : new Date(Date.parse(to) - 29 * 86_400_000).toISOString().slice(0, 10);
+    if (from > to) return fail(400, 'The start date is after the end date.');
+    if (Date.parse(to) - Date.parse(from) > (KEEP_DAYS - 1) * 86_400_000) return fail(400, `Choose ${KEEP_DAYS} days or fewer.`);
+    return json(await trafficReport(store, from, to));
   }
 
   if (section === 'recipes') return recipeRoute(ctx, id, method);
@@ -918,7 +910,7 @@ async function recipeRoute(ctx: Ctx, stem: string | undefined, method: string) {
       const recipes = files.map(({ file, source: text }) => {
         try {
           const recipe = parseRecipe(file, text);
-          return { file, id: recipe.id, title: recipe.title, type: recipe.type, goal: recipe.goal, image: recipe.image, draft: recipe.draft };
+          return { file, id: recipe.id, slug: recipe.slug, keyword: recipe.keyword, title: recipe.title, type: recipe.type, goal: recipe.goal, image: recipe.image, draft: recipe.draft };
         } catch (error) {
           return { file, id: file.replace(/\.md$/, ''), title: file, error: (error as Error).message, draft: true };
         }
@@ -938,9 +930,16 @@ async function recipeRoute(ctx: Ctx, stem: string | undefined, method: string) {
       let recipe;
       try { recipe = parseRecipe(file, text); } catch (error) { return fail(400, (error as Error).message); }
       if (!recipeImageOk(recipe.image)) return fail(400, 'The photo must be a web address starting with https:// or a file in public/ starting with /.');
-      // Each recipe's name (after the number) is its web address, so it must be unique.
-      const clash = (await source.list()).find((item) => item.file !== file && item.file.match(FILE_NAME)?.[2] === recipe.id);
-      if (clash) return fail(409, `The address /blog/${recipe.id} is already used by ${clash.file}. Choose another title or file name.`);
+      // Web addresses must be unique: a recipe's own address (slug) and its old one (the name
+      // after the number, which redirects) can't be another recipe's.
+      const mine = new Set([recipe.slug, recipe.id]);
+      for (const item of await source.list()) {
+        if (item.file === file) continue;
+        let theirs = [item.file.match(FILE_NAME)?.[2] || ''];
+        try { const other = parseRecipe(item.file, item.source); theirs = [other.slug, other.id]; } catch { /* a broken file keeps its name */ }
+        const taken = theirs.find((address) => mine.has(address));
+        if (taken) return fail(409, `The address /blog/${taken} is already used by ${item.file}. Choose another web address.`);
+      }
       const before = input?.create ? undefined : await source.get(file);
       const wasDraft = (() => { try { return before ? parseRecipe(file, before.source).draft : true; } catch { return true; } })();
       const action = input?.create ? 'Created' : recipe.draft ? (wasDraft ? 'Edited draft' : 'Unpublished') : wasDraft ? 'Published' : 'Edited';
@@ -990,6 +989,7 @@ async function cleanUp(ctx: Ctx) {
     if (!upload.orderNumber && older(upload.createdAt, 7)) { await ctx.files?.remove(upload.id); await store.remove('uploads', upload.id); files += 1; }
   }
   for (const collection of ['sessions', 'loginTokens']) await removeWhere(store, collection, (item: { expiresAt: string }) => item.expiresAt < now());
+  await pruneVisits(store);
   if (abandoned || files) await audit({ ...ctx, admin: 'system' }, 'Cleanup', 'store', `${abandoned} unpaid checkout${abandoned === 1 ? '' : 's'}, ${files} unused design file${files === 1 ? '' : 's'} removed`);
 }
 

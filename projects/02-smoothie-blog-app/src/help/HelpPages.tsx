@@ -12,7 +12,6 @@ import '../account/account.css';
 type Nav = { onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void };
 
 function useTitle(title: string) {
-  useEffect(() => { document.title = `${title} — SJT`; }, [title]);
 }
 
 const Draft = () => <span className="help-draft">DRAFT · REVIEW BEFORE LAUNCH</span>;

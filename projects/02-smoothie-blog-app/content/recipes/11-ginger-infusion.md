@@ -10,6 +10,8 @@ calories: ~0-25
 frequency: Sip occasionally as a warm drink; it is not a digestive remedy.
 image: https://images.unsplash.com/photo-1682530016867-6fcc63df0cfb?auto=format&fit=crop&w=1000&q=85
 imageAlt: Lemon and ginger tea in a glass cup
+keyword: lemon ginger tea
+slug: lemon-ginger-tea
 ---
 
 ## The story

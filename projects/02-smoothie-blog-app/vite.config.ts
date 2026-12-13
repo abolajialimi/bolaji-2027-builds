@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { loadRecipes } from './content/recipe-content';
-import { recipePageHtml, sitemapXml } from './content/recipe-pages';
+import { recipePageHtml, redirectsFile, robotsTxt, routePageHtml, sitemapXml } from './content/recipe-pages';
 import { products } from './content/shop-catalog';
 import { handleApi, type ApiEnv } from './server/api';
 import { fileStore, localFiles } from './server/store-file';
@@ -18,7 +18,7 @@ const RESOLVED_ID = `\0${MODULE_ID}`;
 // Drafts show in `npm run dev` and are left out of `npm run build`.
 // On build it also writes one HTML page per route and per recipe
 // (dist/blog/<recipe>/index.html), so every address works on any static host.
-function sjtRecipes(siteUrl: string | undefined): Plugin {
+function sjtRecipes(siteUrl: string | undefined, shopOpen: boolean): Plugin {
   let includeDrafts = false;
   return {
     name: 'sjt-recipes',
@@ -39,22 +39,26 @@ function sjtRecipes(siteUrl: string | undefined): Plugin {
       const index = bundle['index.html'];
       if (!index || index.type !== 'asset') return;
       const template = String(index.source);
+      // The home page shows the blog, so it carries the blog's title and description.
+      index.source = routePageHtml(template, '/blog', siteUrl, shopOpen);
       for (const route of ['blog', 'nearby', 'shop', 'shop/bag', 'shop/checkout', 'shop/order', 'advertise', 'privacy', 'help/shipping', 'help/returns', 'help/contact', 'order-status', 'account', 'account/sign-in', 'admin']) {
-        this.emitFile({ type: 'asset', fileName: `${route}/index.html`, source: template });
+        this.emitFile({ type: 'asset', fileName: `${route}/index.html`, source: routePageHtml(template, `/${route}`, siteUrl, shopOpen) });
       }
       // Product pages stay locked until the shop preview is on; the files just make the addresses work.
       for (const product of products.filter((item) => item.details)) {
-        this.emitFile({ type: 'asset', fileName: `shop/${product.id}/index.html`, source: template });
+        this.emitFile({ type: 'asset', fileName: `shop/${product.id}/index.html`, source: routePageHtml(template, `/shop/${product.id}`, siteUrl, shopOpen) });
       }
       const recipes = loadRecipes(RECIPES_DIR, false);
       for (const recipe of recipes) {
-        this.emitFile({ type: 'asset', fileName: `blog/${recipe.id}/index.html`, source: recipePageHtml(template, recipe, siteUrl) });
+        this.emitFile({ type: 'asset', fileName: `blog/${recipe.slug}/index.html`, source: recipePageHtml(template, recipe, siteUrl) });
       }
+      // Old recipe addresses (/blog/sunrise) move permanently to the search-friendly ones.
+      this.emitFile({ type: 'asset', fileName: '_redirects', source: redirectsFile(recipes) });
+      this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(siteUrl) });
       if (siteUrl) {
-        this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml(recipes, siteUrl) });
-        this.emitFile({ type: 'asset', fileName: 'robots.txt', source: `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n` });
+        this.emitFile({ type: 'asset', fileName: 'sitemap.xml', source: sitemapXml(recipes, siteUrl, shopOpen) });
       } else {
-        this.warn('SJT_SITE_URL is not set, so recipe pages have no canonical link and no sitemap.xml was written. Set it once the domain is chosen.');
+        this.warn('SJT_SITE_URL is not set, so pages have no canonical link and no sitemap.xml was written. Set it once the domain is chosen.');
       }
       },
     },
@@ -143,5 +147,5 @@ export default defineConfig(({ mode }) => {
   if (siteUrl && !/^https?:\/\/[^/]+$/.test(siteUrl)) {
     throw new Error(`SJT_SITE_URL should be just the site address, like https://sjt.example, got "${env.SJT_SITE_URL}".`);
   }
-  return { plugins: [react(), sjtRecipes(siteUrl), sjtApi(serverEnv, `${root}.data/sjt-dev.json`), sjtProductStills(root)] };
+  return { plugins: [react(), sjtRecipes(siteUrl, env.SJT_SHOP_OPEN === 'true'), sjtApi(serverEnv, `${root}.data/sjt-dev.json`), sjtProductStills(root)] };
 });

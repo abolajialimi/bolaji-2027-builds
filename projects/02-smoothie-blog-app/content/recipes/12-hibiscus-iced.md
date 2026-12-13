@@ -10,6 +10,8 @@ calories: ~0-35
 frequency: Enjoy as an occasional chilled, caffeine-free option; sweeten lightly if desired.
 image: https://images.unsplash.com/photo-1499638673689-79a0b5115d87?auto=format&fit=crop&w=1000&q=85
 imageAlt: Red iced tea in glasses with fresh herbs
+keyword: iced hibiscus tea
+slug: iced-hibiscus-tea
 ---
 
 ## The story

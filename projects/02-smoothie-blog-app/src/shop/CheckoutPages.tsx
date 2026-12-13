@@ -54,7 +54,6 @@ export function BagPage({ onNavigate }: Nav) {
   const items = useBag();
   const settings = useProductSettings();
   const unavailable = items.filter((item) => bagLineProblem(item, settings, items));
-  useEffect(() => { document.title = 'Bag — SJT Shop'; }, []);
   const subtotal = items.reduce((sum, item) => sum + bagLinePrice(item, settings), 0);
   const shipping = subtotal >= FREE_SHIPPING_OVER ? 0 : shippingRates('US').standard!.price;
 
@@ -147,7 +146,6 @@ export function CheckoutPage({ onNavigate }: Nav) {
   const items = useBag();
   const settings = useProductSettings();
   const session = useSession();
-  useEffect(() => { document.title = 'Checkout — SJT Shop'; }, []);
   const [orderNumber] = useState(newOrderNumber);
   const [step, setStep] = useState<Step>('delivery');
   const [delivery, setDelivery] = useState<Delivery>(emptyDelivery);
@@ -406,7 +404,6 @@ export function OrderPage({ onNavigate }: Nav) {
   const params = new URLSearchParams(window.location.search);
   const number = params.get('number') || '';
   const [order, setOrder] = useState<PlacedOrder | undefined>(() => savedOrders().find((item) => item.number === number));
-  useEffect(() => { document.title = 'Order confirmation — SJT Shop'; }, []);
 
   // Back from a bank or wallet page: Stripe adds the payment's details to the address.
   useEffect(() => {

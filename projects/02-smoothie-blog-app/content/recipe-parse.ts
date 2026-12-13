@@ -2,7 +2,7 @@
 // Browser-safe (no Node imports): the build, the server and the admin recipe editor all use it,
 // so a recipe that saves is a recipe that builds.
 
-import { DRINK_TYPES, WELLNESS_GOALS, type DrinkType, type Recipe, type WellnessGoal } from './recipe-schema';
+import { DRINK_TYPES, SLUG, WELLNESS_GOALS, type DrinkType, type Recipe, type WellnessGoal } from './recipe-schema';
 
 export const FILE_NAME = /^(\d+)-([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/;
 
@@ -79,7 +79,7 @@ export function parseRecipe(fileName: string, source: string): Recipe {
   if (!front) fail('The file must start with a header between two "---" lines.');
   const fields = parseFrontmatter(front[1]);
 
-  const known = ['title', 'deck', 'type', 'mood', 'goal', 'time', 'servings', 'calories', 'frequency', 'image', 'imageAlt', 'draft'];
+  const known = ['title', 'deck', 'type', 'mood', 'goal', 'time', 'servings', 'calories', 'frequency', 'image', 'imageAlt', 'keyword', 'slug', 'draft'];
   for (const key of Object.keys(fields)) if (!known.includes(key)) fail(`Unknown header field "${key}". Allowed: ${known.join(', ')}.`);
   const required = (key: string) => fields[key] || fail(`Header is missing "${key}".`);
   const wholeNumber = (key: string) => {
@@ -92,6 +92,10 @@ export function parseRecipe(fileName: string, source: string): Recipe {
   if (!(DRINK_TYPES as readonly string[]).includes(type)) fail(`"type" must be one of: ${DRINK_TYPES.join(', ')}. Got "${type}".`);
   const goal = required('goal');
   if (!(WELLNESS_GOALS as readonly string[]).includes(goal)) fail(`"goal" must be one of: ${WELLNESS_GOALS.join(', ')}. Got "${goal}".`);
+  const keyword = fields.keyword?.trim();
+  if (keyword && (keyword.length > 60 || /[<>]/.test(keyword))) fail('"keyword" should be a short search phrase (60 characters at most), like "peach ginger smoothie".');
+  const slug = fields.slug?.trim() || name[2];
+  if (slug.length > 80 || !SLUG.test(slug)) fail(`"slug" is the web address: lowercase words joined by dashes, like "peach-ginger-smoothie". Got "${slug}".`);
   const draft = fields.draft ?? 'false';
   if (draft !== 'true' && draft !== 'false') fail(`"draft" should be true or false, got "${draft}".`);
 
@@ -131,6 +135,8 @@ export function parseRecipe(fileName: string, source: string): Recipe {
     frequency: required('frequency'),
     image: required('image'),
     imageAlt: required('imageAlt'),
+    ...(keyword ? { keyword } : {}),
+    slug,
     draft: draft === 'true',
     story: nonEmpty('The story', paragraphs(section('The story'))),
     ingredientNotes: nonEmpty('Why these ingredients', listItems(section('Why these ingredients'), 'Why these ingredients', /^-\s+(.*)$/)),

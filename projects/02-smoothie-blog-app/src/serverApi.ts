@@ -47,11 +47,29 @@ export async function signOut() {
   await refreshSession();
 }
 
-// Counts a page view (page and referring site only; no cookies, nothing about the visitor).
+// Counts page views for Admin → Traffic: the page, the site that sent the visitor, and any
+// ?utm_… campaign tags on the first page. No cookies and nothing stored in the browser
+// (server/analytics.ts explains how visits are told apart).
+let currentPath = '';
+let firstView = true;
+const send = (data: Record<string, unknown>) => fetch('/api/track', {
+  method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
+}).catch(() => { /* counting is best-effort */ });
+
 export function countPageView(path: string) {
-  if (path.startsWith('/admin')) return;
-  fetch('/api/track', {
-    method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ path, ref: document.referrer || undefined }),
-  }).catch(() => { /* counting is best-effort */ });
+  if (path.startsWith('/admin') || path === currentPath) return;
+  currentPath = path;
+  const data: Record<string, unknown> = { path };
+  if (firstView) {
+    firstView = false;
+    if (document.referrer) data.ref = document.referrer;
+    const params = new URLSearchParams(window.location.search);
+    const utm = { source: params.get('utm_source') || undefined, medium: params.get('utm_medium') || undefined, campaign: params.get('utm_campaign') || undefined };
+    if (utm.source || utm.medium || utm.campaign) data.utm = utm;
+    // When the tab is hidden or closed, say so, so the time spent on the last page counts.
+    const leave = () => { if (document.visibilityState === 'hidden' && currentPath) void send({ path: currentPath, leave: true }); };
+    document.addEventListener('visibilitychange', leave);
+    window.addEventListener('pagehide', leave);
+  }
+  void send(data);
 }

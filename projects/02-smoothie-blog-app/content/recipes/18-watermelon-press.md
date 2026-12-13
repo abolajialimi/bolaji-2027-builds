@@ -10,6 +10,8 @@ calories: ~60-110
 frequency: A refreshing occasional drink, especially in warm weather.
 image: https://images.unsplash.com/photo-1752245818743-0fa72ba80c57?auto=format&fit=crop&w=1000&q=85
 imageAlt: Watermelon juice in a jug and glass with limes
+keyword: watermelon mint juice
+slug: watermelon-mint-juice
 ---
 
 ## The story

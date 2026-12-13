@@ -55,6 +55,7 @@ const SEED: Seed[] = [
   ['built-accounts', 'built', 'shop', 'done', 'Claude', 'Accounts with email-link sign-in, order tracking, messages'],
   ['built-admin', 'built', 'both', 'done', 'Claude', 'Admin: orders, refunds, inbox replies, customers, emails, activity'],
   ['built-stock', 'built', 'both', 'done', 'Claude', 'Stock counts (shop) and recipe editor (blog) in admin'],
+  ['built-seo', 'built', 'blog', 'done', 'Claude', 'SEO basics (search phrases in 7 places), Admin → SEO check, and Traffic reports', { notes: 'Plan: docs/SEO-AND-GROWTH.md.' }],
 
   ['p1-account', 'p1', 'both', 'todo', 'You', 'Create a Cloudflare account and a Pages project connected to GitHub', { blocker: true, high: true, notes: 'Root directory projects/02-smoothie-blog-app, build npm run build, output dist. Steps: docs/DATABASE.md. This alone is enough to put the blog online.' }],
   ['p1-login', 'p1', 'shop', 'todo', 'You', 'Sign wrangler in on the Mac (npx wrangler login)', { blocker: true }],
@@ -75,7 +76,7 @@ const SEED: Seed[] = [
   ['p3-abuse', 'p3', 'shop', 'todo', 'Claude', 'Rate limits and Turnstile on sign-in and contact forms', { blocker: true }],
   ['p3-github', 'p3', 'blog', 'todo', 'You', 'GitHub token so the recipe editor works on the live site', { notes: 'Optional for launch: recipes can still be published by committing files. Fine-grained, this repository only, Contents read and write.' }],
 
-  ['p4-privacy', 'p4', 'both', 'todo', 'You', 'Review the privacy page', { blocker: true, high: true }],
+  ['p4-privacy', 'p4', 'both', 'todo', 'You', 'Review the privacy page', { blocker: true, high: true, notes: 'Includes the new “Counting visits” section (how Traffic counts visitors without cookies).' }],
   ['p4-policies', 'p4', 'shop', 'todo', 'You', 'Review the shipping and returns pages', { blocker: true }],
   ['p4-products', 'p4', 'shop', 'todo', 'You', 'Confirm print partners, samples and real prices for launch products', { blocker: true, notes: 'Each product page lists its open questions. Mark the rest Coming soon or Hidden in Products.' }],
   ['p4-photos', 'p4', 'shop', 'todo', 'Intern', 'Photograph finished products and replace preview images'],
@@ -84,13 +85,26 @@ const SEED: Seed[] = [
   ['p4-blogcheck', 'p4', 'blog', 'todo', 'Intern', 'Blog check on the preview: every recipe, search, Nearby map, phone and desktop', { blocker: true }],
   ['p4-bloglive', 'p4', 'blog', 'todo', 'You', 'Put the blog live on the domain (shop stays closed)', { blocker: true, high: true }],
   ['p4-testpass', 'p4', 'shop', 'todo', 'Intern', 'Shop test pass on the preview: sign in, order with a test card, track, message, refund', { blocker: true }],
-  ['p4-live', 'p4', 'shop', 'todo', 'You', 'Switch Stripe to live keys and open the shop (SJT_SHOP_OPEN=true)', { blocker: true, notes: 'Last step. Also needs SJT_ALLOW_LIVE_PAYMENTS=true.' }],
+  ['p4-live', 'p4', 'shop', 'todo', 'You', 'Switch Stripe to live keys and open the shop (SJT_SHOP_OPEN=true)', { blocker: true, notes: 'Last step. Also needs SJT_ALLOW_LIVE_PAYMENTS=true. Set SJT_SHOP_OPEN in the Pages build settings too, so search engines may list the shop pages.' }],
 
   ['p5-pwa', 'p5', 'both', 'todo', 'Claude', 'Installable web app for desktop and phones (icon, offline basics)'],
   ['p5-keys', 'p5', 'shop', 'todo', 'Claude', 'App sign-in keys (apps don’t use browser cookies)'],
   ['p5-api', 'p5', 'both', 'todo', 'Claude', 'Stable, documented list of server addresses for the apps'],
   ['p5-push', 'p5', 'shop', 'todo', 'Claude', 'Push notifications for shipped orders and replies'],
   ['p5-plan', 'p5', 'both', 'todo', 'You', 'Decide how the phone app is built and who builds it'],
+
+  // Getting found (docs/SEO-AND-GROWTH.md). None blocks launch; they decide how fast the blog grows.
+  ['seo-research', 'p4', 'blog', 'todo', 'Intern', 'Research the search phrases for the 20 published recipes', { high: true, notes: 'Google Keyword Planner, Google Trends, autocomplete and Pinterest Trends. Note monthly searches and the top 5 results for each phrase; suggest changes in Admin → Blog → Search. Steps in docs/SEO-AND-GROWTH.md section 1.' }],
+  ['seo-console', 'p4', 'blog', 'todo', 'You', 'Set up Google Search Console and Bing Webmaster Tools, and submit sitemap.xml', { high: true, notes: 'After the domain is live. Search Console shows the exact searches that found SJT.' }],
+  ['seo-check', 'p4', 'blog', 'todo', 'Intern', 'Check 3 recipe pages in Google’s Rich Results Test and PageSpeed Insights', { notes: 'On the preview. Recipe cards should show the photo and time.' }],
+  ['seo-email', 'p3', 'both', 'todo', 'You', 'Set up a hello@ address on the domain (Cloudflare Email Routing)', { notes: 'Free; forwards to your own inbox.' }],
+  ['seo-newsletter', 'p3', 'blog', 'todo', 'You', 'Choose the newsletter service (Kit suggested) and set the signup form', { notes: 'VITE_SJT_NEWSLETTER_PROVIDER and VITE_SJT_NEWSLETTER_FORM_URL. Tag newsletter links with ?utm_medium=email so Traffic shows them.' }],
+  ['seo-sections', 'p4', 'blog', 'todo', 'Claude', 'Section pages for Smoothies, Juices and Teas, each with its own phrase and intro'],
+  ['seo-photos', 'p4', 'blog', 'todo', 'You', 'Real recipe photos, with descriptions that name the drink', { notes: 'Start with the top 5 pages in Traffic. Admin → SEO lists the photo descriptions to update.' }],
+  ['seo-pinterest', 'p4', 'blog', 'todo', 'Intern', 'Pin every published recipe on Pinterest with its search phrase and link'],
+  ['seo-links', 'p4', 'blog', 'todo', 'You', 'Ask 5 related sites to link to a recipe, with the phrase in the link text', { notes: 'Guest recipes, round-ups, Nearby spots. Never buy links.' }],
+  ['seo-ga', 'p5', 'blog', 'todo', 'You', 'Decide on Google Analytics after a month of traffic (needs a cookie banner)'],
+  ['seo-monthly', 'p5', 'blog', 'todo', 'You', 'Monthly: review Traffic and Search Console, then improve the pages people leave from'],
 ];
 
 // The area of a starting task, for boards created before tasks had areas.

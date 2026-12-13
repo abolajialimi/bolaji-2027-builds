@@ -9,7 +9,7 @@ type Props = { recipe: Recipe; onClose: () => void };
 export function ShareDialog({ recipe, onClose }: Props) {
   const closeButton = useRef<HTMLButtonElement>(null);
   const [copied, setCopied] = useState('');
-  const url = `${window.location.origin}${recipePath(recipe.id)}`;
+  const url = `${window.location.origin}${recipePath(recipe)}`;
   const text = `${recipe.title} — ${recipe.deck}`;
   const canShareNatively = typeof navigator.share === 'function';
 

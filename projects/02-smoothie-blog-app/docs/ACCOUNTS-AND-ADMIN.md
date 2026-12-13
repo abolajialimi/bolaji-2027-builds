@@ -35,7 +35,8 @@ every admin request, not just the page.
 | Inbox | Support, returns, product questions and advertising enquiries. **Reply from here**: the reply is emailed to the customer and kept with the message and in their account (Messages tab). Mark done, keep a private note. |
 | Feedback | Feedback messages with the average star rating. |
 | Emails | Every email the site sent (order confirmations, replies, refunds, status updates, admin alerts; not sign-in links). On your Mac nothing is really sent, so each email is kept in full here to read. |
-| Traffic | Page views for the last 30 days, top pages and referring sites, counted without cookies or personal data. |
+| Traffic | Visits, unique visitors, page views, pages per visit, average time on site and bounce rate for any dates (compared with the period before); top, landing and exit pages; where visitors came from (search, social, email, campaigns, sites); devices and countries; CSV export. Counted by SJT's own server without cookies (`server/analytics.ts`). |
+| SEO | Every page's search phrase checked in the 7 places (title, address, heading, text, link text, photo description, page description), with a Google preview. Plan: `docs/SEO-AND-GROWTH.md`. |
 | Blog | Every recipe, published or draft. Open one to **edit it in a form** (title, photo, ingredients, story, method, swaps, cautions), **preview** the real recipe page, then **save as a draft**, **publish**, or **move it back to drafts**. **New recipe** starts a blank one; its web address comes from the title. The same checks as the build run before saving, so a saved recipe always builds. See Recipe editor below. |
 | Social & email | Which social profiles, newsletter and contact addresses are set up. |
 | Activity | Who changed what: order updates, refunds, replies, products and prices, customer notes and deletions, and automatic cleanups. |

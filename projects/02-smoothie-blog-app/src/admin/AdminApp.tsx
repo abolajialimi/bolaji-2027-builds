@@ -6,11 +6,13 @@ import { money, stockOptionNames, type OptionStock, type ProductStatus } from '.
 import { products } from '../../content/shop-catalog';
 import {
   MESSAGE_TOPICS, ORDER_STATUS_LABELS,
-  publicOrder, type AuditEntry, type Customer, type EmailRecord, type Message, type MessageTopic, type Order, type OrderStatus, type TrafficDay,
+  publicOrder, type AuditEntry, type Customer, type EmailRecord, type Message, type MessageTopic, type Order, type OrderStatus,
 } from '../../server/types';
 import { downloadCsv, PackingSlips, RefundPanel } from './OrderTools';
 import { Blog } from './RecipeEditor';
 import { LaunchBoard } from './LaunchBoard';
+import { SeoPanel } from './SeoPanel';
+import { TrafficReportView } from './TrafficReport';
 import { OrderTracker } from '../account/OrderTracker';
 import { SignIn } from '../account/AccountPages';
 import { api, signOut, useSession } from '../serverApi';
@@ -22,7 +24,7 @@ type Nav = { onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void };
 
 const SECTIONS = [
   ['overview', 'Overview'], ['board', 'Launch board'], ['orders', 'Orders'], ['customers', 'Customers'], ['products', 'Products'],
-  ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['emails', 'Emails'], ['traffic', 'Traffic'], ['blog', 'Blog'], ['social', 'Social & email'], ['activity', 'Activity'], ['health', 'System health'],
+  ['inbox', 'Inbox'], ['feedback', 'Feedback'], ['emails', 'Emails'], ['traffic', 'Traffic'], ['seo', 'SEO'], ['blog', 'Blog'], ['social', 'Social & email'], ['activity', 'Activity'], ['health', 'System health'],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
 
@@ -105,7 +107,8 @@ export function AdminApp({ onNavigate }: Nav) {
       {section === 'feedback' && <Inbox key={visit} feedbackOnly focus={focus} />}
       {section === 'emails' && <Emails />}
       {section === 'activity' && <Activity />}
-      {section === 'traffic' && <Traffic />}
+      {section === 'traffic' && <><Head title="Traffic" /><TrafficReportView /></>}
+      {section === 'seo' && <><Head title="SEO" /><SeoPanel /></>}
       {section === 'blog' && <Blog key={visit} head={(title, children) => <Head title={title}>{children}</Head>} />}
       {section === 'social' && <Social />}
       {section === 'health' && <Health />}
@@ -583,42 +586,6 @@ function NoteEditor({ initial, onSave }: { initial: string; onSave: (note: strin
   return <label className="admin-field"><span>Private note</span>
     <textarea rows={2} value={note} onChange={(event) => setNote(event.target.value)} onBlur={() => { if (note !== initial) onSave(note); }} />
   </label>;
-}
-
-// ------------------------------------------------------------ traffic
-
-function Traffic() {
-  const { data, error } = useAdminData<{ days: TrafficDay[] }>('/api/admin/traffic');
-  if (!data) return <><Head title="Traffic" /><Loading error={error} /></>;
-  // Last 30 days, including days with no visits.
-  const byDate = new Map(data.days.map((day) => [day.date, day]));
-  const days = Array.from({ length: 30 }, (_, index) => {
-    const key = new Date(Date.now() - (29 - index) * 86_400_000).toISOString().slice(0, 10);
-    return byDate.get(key) || { date: key, total: 0, views: {}, refs: {} };
-  });
-  const max = Math.max(1, ...days.map((day) => day.total));
-  const sum = (pick: (day: TrafficDay) => Record<string, number>) => {
-    const totals: Record<string, number> = {};
-    days.forEach((day) => Object.entries(pick(day)).forEach(([key, value]) => { totals[key] = (totals[key] || 0) + value; }));
-    return Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 10);
-  };
-  const pages = sum((day) => day.views);
-  const refs = sum((day) => day.refs);
-  const total = days.reduce((count, day) => count + day.total, 0);
-
-  return <>
-    <Head title="Traffic" />
-    <p className="admin-muted">Page views counted by SJT itself: which page, and which site sent the visitor. No cookies and nothing about who the visitor is. For visitor numbers, countries and devices, turn on Cloudflare Web Analytics once the site is hosted (also cookie-free).</p>
-    <div className="admin-tiles"><div className="admin-tile"><span>Page views, 30 days</span><strong>{total}</strong></div><div className="admin-tile"><span>Today</span><strong>{days[29].total}</strong></div></div>
-    <figure className="admin-chart" aria-label={`Page views per day for the last 30 days, ${total} in total`}>
-      <div className="admin-bars">{days.map((day) => <div key={day.date} className="admin-bar" style={{ height: `${(day.total / max) * 100}%` }} title={`${day.date}: ${day.total}`} />)}</div>
-      <figcaption><span>{date(days[0].date)}</span><span>Today</span></figcaption>
-    </figure>
-    <div className="admin-two">
-      <div><h2>Top pages</h2>{pages.length ? <ol className="admin-ranked">{pages.map(([page, count]) => <li key={page}><span>{page}</span><b>{count}</b></li>)}</ol> : <p className="admin-muted">No views yet.</p>}</div>
-      <div><h2>Where visitors came from</h2>{refs.length ? <ol className="admin-ranked">{refs.map(([ref, count]) => <li key={ref}><span>{ref}</span><b>{count}</b></li>)}</ol> : <p className="admin-muted">No other sites yet. Direct visits and searches without a referrer aren’t listed.</p>}</div>
-    </div>
-  </>;
 }
 
 // ------------------------------------------------------------ social, email and forms

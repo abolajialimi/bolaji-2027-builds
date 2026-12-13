@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { site } from './siteConfig';
 
 const OPTIONS = ['Sponsored recipe', 'Product feature in a recipe', 'Nearby map listing', 'Newsletter mention', 'Something else'];
@@ -11,12 +11,6 @@ const offers = [
 
 export function AdvertisePage() {
   const [sent, setSent] = useState(false);
-
-  useEffect(() => {
-    const previous = document.title;
-    document.title = 'Advertise with SJT';
-    return () => { document.title = previous; };
-  }, []);
 
   function openEmail(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

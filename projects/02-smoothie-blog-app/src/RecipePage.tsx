@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type MouseEvent } from 'react';
 import recipes from 'virtual:sjt-recipes';
 import { ingredientParts, recipePath, type Recipe } from '../content/recipe-schema';
+import { recipeIntro } from '../content/seo';
 import { ShareDialog } from './ShareDialog';
 import { NewsletterSignup } from './NewsletterSignup';
 
@@ -50,12 +51,6 @@ export function RecipePage({ recipe, isSaved, onToggleSave, onAddToList, onNavig
   const position = recipes.findIndex((item) => item.id === recipe.id);
   const next = recipes[(position + 1) % recipes.length];
 
-  useEffect(() => {
-    const previous = document.title;
-    document.title = `${recipe.title} — SJT`;
-    return () => { document.title = previous; };
-  }, [recipe.title]);
-
   // Kitchen mode: larger text, and the screen stays on while the page is open (where the
   // browser allows it). The browser lets go of the lock when the tab is hidden, so it's
   // asked for again when the reader comes back.
@@ -100,13 +95,14 @@ export function RecipePage({ recipe, isSaved, onToggleSave, onAddToList, onNavig
       <a className="recipe-page-back" href="/blog" onClick={onNavigate}>← All recipes</a>
       <p className="section-kicker">{recipe.type.toUpperCase()} · {recipe.category.toUpperCase()} · {recipe.time} MIN</p>
       <div className="recipe-page-title-row">
-        <h1 id="recipe-page-title">{recipe.title}</h1>
+        <h1 id="recipe-page-title">{recipe.title}{recipe.keyword && <span className="recipe-keyword">{recipe.keyword}</span>}</h1>
         <div className="recipe-page-actions">
           <button ref={shareButton} className="share-button" onClick={() => setSharing(true)} aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" /></svg>Share</button>
           <button className={`save-star ${isSaved ? 'is-saved' : ''}`} onClick={onToggleSave} aria-label={isSaved ? 'Remove saved recipe' : 'Save recipe'} aria-pressed={isSaved}>{isSaved ? '★' : '☆'}</button>
         </div>
       </div>
       <p className="modal-deck">{recipe.deck}</p>
+      {recipe.keyword && <p className="recipe-intro">{recipeIntro(recipe)}</p>}
       <div className="recipe-at-a-glance">
         <ul aria-label="At a glance">
           <li><strong>{recipe.time} min</strong><span>to make</span></li>
@@ -156,13 +152,13 @@ export function RecipePage({ recipe, isSaved, onToggleSave, onAddToList, onNavig
       {related.length > 0 && <section className="recipe-related" aria-labelledby="related-title">
         <p className="section-kicker">KEEP SIPPING</p>
         <h2 id="related-title">You might also like</h2>
-        <div className="related-grid">{related.map((item) => <a key={item.id} className="related-card" href={recipePath(item.id)} onClick={onNavigate}>
+        <div className="related-grid">{related.map((item) => <a key={item.id} className="related-card" href={recipePath(item)} onClick={onNavigate}>
           <img src={item.image.replace(/w=\d+/, 'w=500')} alt="" loading="lazy" />
-          <span className="related-meta">{item.type.toUpperCase()} · {item.time} MIN</span>
+          <span className="related-meta">{(item.keyword || item.type).toUpperCase()} · {item.time} MIN</span>
           <strong>{item.title}</strong>
           <span className="related-why">{item.goal === recipe.goal ? `Also for ${item.goal.toLowerCase()}` : item.deck}</span>
         </a>)}</div>
-        {next && next.id !== recipe.id && <a className="next-recipe" href={recipePath(next.id)} onClick={onNavigate}><span>NEXT RECIPE</span><strong>{next.title} →</strong></a>}
+        {next && next.id !== recipe.id && <a className="next-recipe" href={recipePath(next)} onClick={onNavigate}><span>NEXT RECIPE{next.keyword ? ` · ${next.keyword.toUpperCase()}` : ''}</span><strong>{next.title} →</strong></a>}
       </section>}
       <NewsletterSignup variant="inline" />
     </div>
@@ -171,11 +167,6 @@ export function RecipePage({ recipe, isSaved, onToggleSave, onAddToList, onNavig
 }
 
 export function RecipeNotFound({ onNavigate }: { onNavigate: (event: MouseEvent<HTMLAnchorElement>) => void }) {
-  useEffect(() => {
-    const previous = document.title;
-    document.title = 'Recipe not found — SJT';
-    return () => { document.title = previous; };
-  }, []);
   return <section className="recipe-missing">
     <p className="section-kicker">THE RECIPE INDEX</p>
     <h1>We couldn’t find that recipe.</h1>

@@ -17,6 +17,7 @@ export function loadRecipes(dir: string, includeDrafts: boolean): Recipe[] {
   const files = readdirSync(dir).filter((file) => file.endsWith('.md')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   const recipes: Recipe[] = [];
   const seen = new Map<string, string>();
+  const addresses = new Map<string, string>();
   for (const file of files) {
     let recipe: Recipe;
     try {
@@ -28,6 +29,12 @@ export function loadRecipes(dir: string, includeDrafts: boolean): Recipe[] {
     const clash = seen.get(recipe.id);
     if (clash) throw new Error(`content/recipes/${file}: the name "${recipe.id}" is already used by ${clash}. Each recipe needs its own name after the number.`);
     seen.set(recipe.id, file);
+    // Web addresses must be unique too (a new address may not be another recipe's old one).
+    for (const address of new Set([recipe.slug, recipe.id])) {
+      const taken = addresses.get(address);
+      if (taken) throw new Error(`content/recipes/${file}: the web address "/blog/${address}" is already used by ${taken}. Give it its own "slug".`);
+      addresses.set(address, file);
+    }
     if (includeDrafts || !recipe.draft) recipes.push(recipe);
   }
   return recipes;

@@ -10,6 +10,8 @@ calories: ~210-280
 frequency: Enjoy occasionally as a snack or breakfast drink.
 image: https://images.unsplash.com/photo-1596392301391-e8622b210bd4?auto=format&fit=crop&w=1000&q=85
 imageAlt: A creamy pineapple smoothie with a pineapple wedge
+keyword: pineapple coconut smoothie
+slug: pineapple-coconut-smoothie
 ---
 
 ## The story

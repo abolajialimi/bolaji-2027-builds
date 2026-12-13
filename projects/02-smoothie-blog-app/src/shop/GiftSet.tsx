@@ -2,7 +2,7 @@
 // ones, and writes a card. The set goes in the bag as one line; the server prices it again
 // from the items (content/shop-pricing.ts, checkGift). Concept: shop preview only.
 
-import { useEffect, useMemo, useState, type MouseEvent } from 'react';
+import { useMemo, useState, type MouseEvent } from 'react';
 import { DESIGN_COLLECTIONS, products, type Product, type ProductDetails } from '../../content/shop-catalog';
 import { checkGift, GIFT_CARD_LIMITS, GIFT_SET_SIZE, giftable, money, type GiftInput } from '../../content/shop-pricing';
 import { GiftCollage, giftThumb, productById } from './giftSummary';
@@ -34,12 +34,6 @@ export function GiftSetPage({ product, onNavigate }: Props) {
   const [card, setCard] = useState(() => editing?.gift?.card || { to: '', from: '', message: '' });
   const [error, setError] = useState('');
   const [added, setAdded] = useState(false);
-
-  useEffect(() => {
-    const previous = document.title;
-    document.title = `${product.name} — SJT Shop`;
-    return () => { document.title = previous; };
-  }, [product.name]);
 
   // What can go in a set: products that are on sale now, with a price.
   const choices = useMemo(() => products.filter((item) => giftable(item.id)).map((item) => ({ item, setting: productSetting(item.id, settings) }))

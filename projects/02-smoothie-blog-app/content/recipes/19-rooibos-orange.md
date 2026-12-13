@@ -10,6 +10,8 @@ calories: ~0-15
 frequency: Enjoy regularly if it suits you; rooibos is naturally caffeine-free.
 image: https://images.unsplash.com/photo-1597318181412-49af291f617f?auto=format&fit=crop&w=1000&q=85
 imageAlt: Red-brown rooibos tea in a glass cup
+keyword: rooibos orange tea
+slug: rooibos-orange-tea
 ---
 
 ## The story

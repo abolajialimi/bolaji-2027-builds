@@ -21,6 +21,8 @@ const CheckoutPage = lazy(() => import('./shop/CheckoutPages').then((module) => 
 const OrderPage = lazy(() => import('./shop/CheckoutPages').then((module) => ({ default: module.OrderPage })));
 import { bagCount, useBag } from './shop/bag';
 import { countPageView, useSession } from './serverApi';
+import { pageSeo, productSeo, recipeSeo } from '../content/seo';
+import { setPageMeta } from './pageMeta';
 // Customer service, account and admin pages (shop preview only), loaded when opened.
 const helpPages = () => import('./help/HelpPages');
 const ShippingPage = lazy(() => helpPages().then((module) => ({ default: module.ShippingPage })));
@@ -72,7 +74,8 @@ function App() {
   const [, setSearch] = useState(window.location.search);
   const restoreScroll = useRef<number | null>(null);
   const recipeId = pathname.match(/^\/blog\/([^/]+)$/)?.[1];
-  const recipe = recipeId ? recipes.find((item) => item.id === recipeId) : undefined;
+  // Found by its address, or by its old one (/blog/sunrise), which then moves to the new address.
+  const recipe = recipeId ? recipes.find((item) => item.slug === recipeId) || recipes.find((item) => item.id === recipeId) : undefined;
   const isRecipePage = Boolean(recipeId);
   const isNearbyPage = pathname === '/nearby';
   const shopPage = pathname === '/shop/bag' ? 'bag' : pathname === '/shop/checkout' ? 'checkout' : pathname === '/shop/order' ? 'order' : undefined;
@@ -80,10 +83,21 @@ function App() {
   const product = productId ? products.find((item) => item.id === productId && item.details) : undefined;
   const isShopPage = pathname === '/shop' || Boolean(productId) || Boolean(shopPage);
   const bag = useBag();
-  const commercePreviewOn = import.meta.env.VITE_SJT_COMMERCE_PREVIEW === 'true';
   const session = useSession();
-  // Page views are counted only where the SJT server runs (shop preview for now).
-  useEffect(() => { if (commercePreviewOn) countPageView(pathname); }, [pathname, commercePreviewOn]);
+  useEffect(() => {
+    if (recipe && recipeId !== recipe.slug) {
+      history.replaceState(history.state, '', `${recipePath(recipe)}${window.location.search}${window.location.hash}`);
+      setPathname(recipePath(recipe));
+    }
+  }, [recipe, recipeId]);
+  // Counted by the SJT server (Admin → Traffic). Waits for an old recipe address to move first.
+  useEffect(() => { if (!(recipe && recipeId !== recipe.slug)) countPageView(pathname); }, [pathname, recipe, recipeId]);
+  // Title, description and address tags for the page being shown (content/seo.ts).
+  useEffect(() => {
+    const page = recipe ? recipeSeo(recipe) : product ? productSeo(product) : pageSeo(pathname);
+    if (page) setPageMeta(page);
+    else if (recipeId) setPageMeta({ path: pathname, title: 'Recipe not found · SJT', description: 'That recipe isn’t here. Find another smoothie, juice or tea recipe on SJT.' });
+  }, [pathname, recipe, product, recipeId]);
   const servicePage = ({ '/help/shipping': 'shipping', '/help/returns': 'returns', '/help/contact': 'contact', '/order-status': 'order-status', '/account': 'account', '/account/sign-in': 'sign-in', '/admin': 'admin' } as const)[pathname as '/admin'] as string | undefined;
   const isAdvertisePage = pathname === '/advertise';
   const isPrivacyPage = pathname === '/privacy';
@@ -270,7 +284,7 @@ function App() {
 
     {isBlogPage && <>
     <section className="blender-hero" id="top">
-      <div className="hero-copy"><p className="section-kicker">SJT · SMOOTHIES, JUICES & TEA</p><h1>A little good<br />in your <em>glass.</em></h1><p>Blended, pressed, or steeped slowly. Find something lovely to sip.</p><a href="#recipes" className="hero-link">Find your next sip <span>↘</span></a></div>
+      <div className="hero-copy"><h1><span className="section-kicker hero-kicker">SMOOTHIE, JUICE & TEA RECIPES</span>A little good<br />in your <em>glass.</em></h1><p>Blended, pressed, or steeped slowly. Find something lovely to sip.</p><a href="#recipes" className="hero-link">Find your next sip <span>↘</span></a></div>
       <div className="hero-image" role="img" aria-label="Fresh fruit and a smoothie on a sunlit table"><span className="hero-image-note">FIELD NOTES · VOL. 01</span></div>
       <div className="hero-caption"><span>GOOD DRINKS, NO BIG SPEECH.</span><span>01 — {String(recipes.length).padStart(2, '0')}</span></div>
     </section>
@@ -280,11 +294,11 @@ function App() {
       <div className="recipe-controls"><div className="category-tabs" role="group" aria-label="Filter by drink type">{categories.map((item) => <button key={item} className={!showSaved && category === item ? 'current' : ''} aria-pressed={!showSaved && category === item} onClick={() => { setCategory(item); setShowSaved(false); setRecipePage(1); }}>{item}</button>)}</div><span className="result-count">{visibleRecipes.length} RECIPES</span></div>
       <div className="goal-controls" role="group" aria-label="Filter by wellness goal"><span>EXPLORE BY</span>{goals.map((item) => <button key={item} className={goal === item ? 'current' : ''} aria-pressed={goal === item} onClick={() => { setGoal(item); setShowSaved(false); setRecipePage(1); }}>{item}</button>)}</div>
       <div className="goal-controls time-controls" role="group" aria-label="Filter by time"><span>TIME</span>{TIME_OPTIONS.map((item) => <button key={item.max} className={maxTime === item.max ? 'current' : ''} aria-pressed={maxTime === item.max} onClick={() => { setMaxTime(item.max); setShowSaved(false); setRecipePage(1); }}>{item.label}</button>)}{filtering && <button className="clear-filters" onClick={resetFilters}>Clear all ×</button>}</div>
-      {!filtering && recipePage === 1 && starters.length > 0 && <div className="start-here" aria-labelledby="start-here-title"><p id="start-here-title" className="section-kicker">NEW HERE? START WITH ONE OF EACH</p><div className="start-here-row">{starters.map((item) => <a key={item.id} className="start-card" href={recipePath(item.id)} onClick={followLink}><img src={item.image.replace(/w=\d+/, 'w=300')} alt="" loading="lazy" /><span><small>{item.type.toUpperCase()} · {item.time} MIN</small><strong>{item.title}</strong><em>{item.deck}</em></span></a>)}</div></div>}
+      {!filtering && recipePage === 1 && starters.length > 0 && <div className="start-here" aria-labelledby="start-here-title"><p id="start-here-title" className="section-kicker">NEW HERE? START WITH ONE OF EACH</p><div className="start-here-row">{starters.map((item) => <a key={item.id} className="start-card" href={recipePath(item)} onClick={followLink}><img src={item.image.replace(/w=\d+/, 'w=300')} alt="" loading="lazy" /><span><small>{(item.keyword || item.type).toUpperCase()} · {item.time} MIN</small><strong>{item.title}</strong><em>{item.deck}</em></span></a>)}</div></div>}
       {visibleRecipes.length ? <div className="recipe-grid">{currentRecipes.map((recipe, index) => <article className="recipe-card" key={recipe.id} style={{ animationDelay: `${index * 55}ms` }}>
-        <a className="recipe-photo" href={recipePath(recipe.id)} onClick={followLink} aria-label={`View ${recipe.title}`}><img src={recipe.image} alt={recipe.imageAlt} loading="lazy" /><span className="photo-index">{String((recipePage - 1) * RECIPE_PAGE_SIZE + index + 1).padStart(2, '0')}</span><span className="photo-arrow">↗</span></a>
+        <a className="recipe-photo" href={recipePath(recipe)} onClick={followLink} aria-label={`${recipe.title}${recipe.keyword ? `: ${recipe.keyword} recipe` : ''}`}><img src={recipe.image} alt={recipe.imageAlt} loading="lazy" /><span className="photo-index">{String((recipePage - 1) * RECIPE_PAGE_SIZE + index + 1).padStart(2, '0')}</span><span className="photo-arrow">↗</span></a>
         <div className="recipe-meta"><span>{recipe.type.toUpperCase()} · {recipe.category.toUpperCase()}</span><span>{recipe.time} MIN</span></div>
-        <div className="card-title-row"><a className="recipe-title" href={recipePath(recipe.id)} onClick={followLink}>{recipe.title}</a><button className={`save-star ${saved.includes(recipe.id) ? 'is-saved' : ''}`} onClick={() => toggleSaved(recipe.id)} aria-label={saved.includes(recipe.id) ? 'Remove saved recipe' : 'Save recipe'} aria-pressed={saved.includes(recipe.id)}>{saved.includes(recipe.id) ? '★' : '☆'}</button></div>
+        <div className="card-title-row"><a className="recipe-title" href={recipePath(recipe)} onClick={followLink}>{recipe.title}{recipe.keyword && <span className="recipe-keyword">{recipe.keyword}</span>}</a><button className={`save-star ${saved.includes(recipe.id) ? 'is-saved' : ''}`} onClick={() => toggleSaved(recipe.id)} aria-label={saved.includes(recipe.id) ? 'Remove saved recipe' : 'Save recipe'} aria-pressed={saved.includes(recipe.id)}>{saved.includes(recipe.id) ? '★' : '☆'}</button></div>
         <p className="recipe-deck">{recipe.deck}</p>
       </article>)}</div> : <div className="empty-results"><span>{showSaved ? 'Nothing saved yet. Tap ☆ on a recipe to keep it here.' : query.trim() ? `No recipes match “${query.trim()}”${category !== 'Everything' || goal !== 'All goals' || maxTime ? ' with these filters' : ''}.` : 'No recipes match these filters.'}</span><button onClick={resetFilters}>Show all recipes</button></div>}
       {visibleRecipes.length > RECIPE_PAGE_SIZE && <nav className="recipe-pagination" aria-label="Recipe pages"><button disabled={recipePage === 1} onClick={() => { setRecipePage((current) => Math.max(1, current - 1)); document.getElementById('recipes')?.scrollIntoView({ behavior: 'smooth' }); }}>← Previous</button><span>PAGE {recipePage} OF {recipePageCount} · SHOWING {(recipePage - 1) * RECIPE_PAGE_SIZE + 1}–{Math.min(recipePage * RECIPE_PAGE_SIZE, visibleRecipes.length)} OF {visibleRecipes.length}</span><button disabled={recipePage === recipePageCount} onClick={() => { setRecipePage((current) => Math.min(recipePageCount, current + 1)); document.getElementById('recipes')?.scrollIntoView({ behavior: 'smooth' }); }}>Next →</button></nav>}

@@ -10,6 +10,8 @@ calories: ~180-240
 frequency: Rotate with other drinks; avoid treating it as a blood-pressure intervention.
 image: https://images.unsplash.com/photo-1582756269830-4bfb452a1667?auto=format&fit=crop&w=1000&q=85
 imageAlt: A deep red smoothie in a glass with a straw
+keyword: strawberry beet smoothie
+slug: strawberry-beet-smoothie
 ---
 
 ## The story

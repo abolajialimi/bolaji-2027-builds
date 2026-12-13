@@ -9,7 +9,7 @@ export type IngredientRow = { amount: string; unit: string; name: string };
 export type RecipeForm = {
   title: string; deck: string; type: string; mood: string; goal: string;
   time: string; servings: string; calories: string; frequency: string;
-  image: string; imageAlt: string; draft: boolean;
+  image: string; imageAlt: string; keyword: string; slug: string; draft: boolean;
   story: string;            // paragraphs, a blank line between them
   ingredientNotes: string;  // one per line
   bodyConnection: string;
@@ -22,7 +22,7 @@ export type RecipeForm = {
 
 export const emptyRecipeForm = (): RecipeForm => ({
   title: '', deck: '', type: 'Smoothie', mood: '', goal: 'Energy', time: '5', servings: '1', calories: '', frequency: '',
-  image: '', imageAlt: '', draft: true,
+  image: '', imageAlt: '', keyword: '', slug: '', draft: true,
   story: '', ingredientNotes: '', bodyConnection: '', ingredients: [{ amount: '', unit: '', name: '' }],
   steps: '', swaps: '', qualityNotes: '', caution: '',
 });
@@ -39,7 +39,8 @@ export function recipeMarkdown(form: RecipeForm) {
   const header = [
     ['title', form.title], ['deck', form.deck], ['type', form.type], ['mood', form.mood], ['goal', form.goal],
     ['time', form.time], ['servings', form.servings], ['calories', form.calories], ['frequency', form.frequency],
-    ['image', form.image], ['imageAlt', form.imageAlt], ...(form.draft ? [['draft', 'true']] : []),
+    ['image', form.image], ['imageAlt', form.imageAlt],
+    ...(form.keyword.trim() ? [['keyword', form.keyword]] : []), ...(form.slug.trim() ? [['slug', form.slug]] : []), ...(form.draft ? [['draft', 'true']] : []),
   ].map(([key, value]) => `${key}: ${oneLine(value)}`);
   const section = (key: SectionKey, body: string[]) => `## ${HEADINGS[key]}\n\n${body.join('\n')}`;
   const body = [
@@ -66,7 +67,7 @@ export function recipeFormFrom(source: string): RecipeForm {
     const colon = line.indexOf(':');
     if (colon > 0) fields[line.slice(0, colon).trim()] = line.slice(colon + 1).trim();
   }
-  for (const key of ['title', 'deck', 'type', 'mood', 'goal', 'time', 'servings', 'calories', 'frequency', 'image', 'imageAlt'] as const) form[key] = fields[key] ?? '';
+  for (const key of ['title', 'deck', 'type', 'mood', 'goal', 'time', 'servings', 'calories', 'frequency', 'image', 'imageAlt', 'keyword', 'slug'] as const) form[key] = fields[key] ?? '';
   form.draft = fields.draft === 'true';
 
   const sections = new Map<string, string[]>();
@@ -102,8 +103,14 @@ export function recipeFormFrom(source: string): RecipeForm {
 }
 
 // A file name for a new recipe: the next number, then the title in lowercase words.
+// "Peach & ginger smoothie!" → "peach-and-ginger-smoothie". typing: keep a dash at the end while someone types.
+export function slugFrom(text: string, typing = false) {
+  const slug = text.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+/, '').slice(0, 80);
+  return typing ? slug : slug.replace(/-+$/, '');
+}
+
 export function newRecipeFile(title: string, existing: string[]) {
-  const slug = title.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').split('-').slice(0, 5).join('-');
+  const slug = slugFrom(title).split('-').slice(0, 5).join('-');
   const next = Math.max(0, ...existing.map((file) => Number(file.match(FILE_NAME)?.[1] || 0))) + 1;
   const file = `${String(next).padStart(2, '0')}-${slug || 'recipe'}.md`;
   return FILE_NAME.test(file) ? file : undefined;

@@ -10,6 +10,8 @@ calories: ~230-310
 frequency: Enjoy as an occasional breakfast or snack in a varied routine.
 image: https://images.unsplash.com/photo-1759006249055-8c4030a2d56a?auto=format&fit=crop&w=1000&q=85
 imageAlt: A green smoothie in a small glass bottle
+keyword: avocado spinach smoothie
+slug: avocado-spinach-smoothie
 ---
 
 ## The story

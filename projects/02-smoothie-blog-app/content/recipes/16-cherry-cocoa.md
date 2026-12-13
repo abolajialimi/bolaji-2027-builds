@@ -10,6 +10,8 @@ calories: ~200-280
 frequency: Use as a snack; pair with other foods to meet individual needs.
 image: https://images.unsplash.com/photo-1643470758221-45463a3d210a?auto=format&fit=crop&w=1000&q=85
 imageAlt: A purple smoothie in a tall glass
+keyword: cherry chocolate smoothie
+slug: cherry-chocolate-smoothie
 ---
 
 ## The story

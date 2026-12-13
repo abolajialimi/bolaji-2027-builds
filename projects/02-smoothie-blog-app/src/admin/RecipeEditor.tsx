@@ -6,11 +6,12 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import builtRecipes from 'virtual:sjt-recipes';
 import { DRINK_TYPES, recipePath, WELLNESS_GOALS, type Recipe } from '../../content/recipe-schema';
 import { FILE_NAME, parseRecipe } from '../../content/recipe-parse';
-import { emptyRecipeForm, newRecipeFile, recipeFormFrom, recipeImageOk, recipeMarkdown, type IngredientRow, type RecipeForm } from '../../content/recipe-form';
+import { emptyRecipeForm, newRecipeFile, slugFrom, recipeFormFrom, recipeImageOk, recipeMarkdown, type IngredientRow, type RecipeForm } from '../../content/recipe-form';
 import { RecipePage } from '../RecipePage';
+import { SeoChecklist } from './SeoPanel';
 import { api } from '../serverApi';
 
-type ListItem = { file: string; id: string; title: string; type?: string; goal?: string; image?: string; draft: boolean; error?: string };
+type ListItem = { file: string; id: string; slug?: string; keyword?: string; title: string; type?: string; goal?: string; image?: string; draft: boolean; error?: string };
 type ListData = { source: string; live: boolean; recipes: ListItem[] };
 
 const FLASH = 'sjt-admin-recipe-flash';
@@ -52,7 +53,7 @@ export function Blog({ head }: { head: (title: string, children?: ReactNode) => 
       <thead><tr><th /><th>Recipe</th><th>Type</th><th>Goal</th><th>Status</th></tr></thead>
       <tbody>{[...rows].sort((a, b) => Number(b.draft) - Number(a.draft) || a.file.localeCompare(b.file, 'en', { numeric: true })).map((row) => <tr key={row.file} className={data ? '' : 'static'} onClick={data ? () => openEditor(stemOf(row.file)) : undefined}>
         <td>{row.image && recipeImageOk(row.image) ? <img className="admin-thumb" src={row.image.replace('w=1000', 'w=120')} alt="" loading="lazy" /> : null}</td>
-        <td>{data ? <button type="button" className="admin-link">{row.title}</button> : <a href={recipePath(row.id)} target="_blank" rel="noopener noreferrer">{row.title}</a>}<br /><small className="admin-mono">{data ? row.file : row.id}</small>{row.error && <><br /><small className="admin-error">Can’t be read: {row.error}</small></>}</td>
+        <td>{data ? <button type="button" className="admin-link">{row.title}</button> : <a href={recipePath(row)} target="_blank" rel="noopener noreferrer">{row.title}</a>}<br /><small className="admin-mono">{data ? row.file : row.id}</small>{row.error && <><br /><small className="admin-error">Can’t be read: {row.error}</small></>}</td>
         <td>{row.type || '—'}</td><td>{row.goal || '—'}</td>
         <td><span className={`admin-badge ${row.error ? 'status-cancelled' : row.draft ? 'status-awaiting-payment' : 'status-delivered'}`}>{row.error ? 'Has a problem' : row.draft ? 'Draft' : 'Published'}</span></td>
       </tr>)}</tbody>
@@ -100,8 +101,8 @@ function RecipeEditor({ stem, list, head, onClose, onCreated }: {
     try {
       const recipe = parseRecipe(file, markdown);
       if (!recipeImageOk(recipe.image)) return { error: 'The photo must be a web address starting with https:// or a file in public/ starting with /.' };
-      const clash = list.recipes.find((item) => item.file !== file && item.file.match(FILE_NAME)?.[2] === recipe.id);
-      if (clash) return { error: `The address /blog/${recipe.id} is already used by “${clash.title}”. Change the title.` };
+      const clash = list.recipes.find((item) => item.file !== file && [item.slug, item.id].some((address) => address === recipe.slug || address === recipe.id));
+      if (clash) return { error: `The web address /blog/${recipe.slug} is already used by “${clash.title}”. Choose another one.` };
       return { recipe };
     } catch (error) {
       return { error: (error as Error).message };
@@ -170,8 +171,8 @@ function RecipeEditor({ stem, list, head, onClose, onCreated }: {
     {head(stem ? form.title || 'Recipe' : 'New recipe', <button type="button" className="account-text-button" onClick={() => { if (!dirty || confirm('Leave without saving your changes?')) onClose(); }}>← All recipes</button>)}
     <div className="admin-recipe-bar">
       <span className={`admin-badge ${wasDraft ? 'status-awaiting-payment' : 'status-delivered'}`}>{!stem ? 'Not saved yet' : wasDraft ? 'Draft' : 'Published'}</span>
-      <span className="admin-mono">{file ? `/blog/${file.match(FILE_NAME)?.[2]}` : '/blog/…'}{stem ? '' : ' (from the title; fixed once saved)'}</span>
-      {stem && !wasDraft && <a href={recipePath(stem.replace(/^\d+-/, ''))} target="_blank" rel="noopener noreferrer">Open on the blog ↗</a>}
+      <span className="admin-mono">{check.recipe ? recipePath(check.recipe) : file ? `/blog/${form.slug || file.match(FILE_NAME)?.[2]}` : '/blog/…'}</span>
+      {stem && !wasDraft && <a href={recipePath({ id: stem.replace(/^\d+-/, ''), slug: recipeFormFrom(original).slug })} target="_blank" rel="noopener noreferrer">Open on the blog ↗</a>}
       <div className="admin-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'write'} className={tab === 'write' ? 'active' : ''} onClick={() => setTab('write')}>Write</button>
         <button type="button" role="tab" aria-selected={tab === 'preview'} className={tab === 'preview' ? 'active' : ''} onClick={() => setTab('preview')}>Preview</button>
@@ -201,6 +202,18 @@ function RecipeEditor({ stem, list, head, onClose, onCreated }: {
           <label className="admin-field wide"><span>Photo address</span><input value={form.image} onChange={(event) => set('image', event.target.value.trim())} placeholder="https://images.unsplash.com/… or /recipes/my-photo.webp" /><small>A web address (https://), or a file you’ve put in <code>public/</code> (starts with /).</small></label>
           {field('Photo description', 'imageAlt', 'What the photo shows, for people who can’t see it.')}
           {form.image && recipeImageOk(form.image) && <img className="admin-recipe-photo" src={form.image} alt="" />}
+        </fieldset>
+        <fieldset>
+          <legend>Search</legend>
+          <p className="admin-muted">What readers type into Google to find this recipe. It goes in the page title, web address, heading, links and description (see Admin → SEO).</p>
+          <label className="admin-field"><span>Search phrase</span><input value={form.keyword} maxLength={60} placeholder="e.g. peach ginger smoothie" onChange={(event) => {
+            const keyword = event.target.value;
+            // The address follows the phrase until the recipe is published; after that it stays, so links keep working.
+            const follow = wasDraft && (!form.slug || form.slug === slugFrom(form.keyword));
+            setForm({ ...form, keyword, ...(follow ? { slug: slugFrom(keyword) } : {}) });
+          }} /><small>Plain words, no health claims (“detox”, “cleanse”). One phrase per recipe.</small></label>
+          <label className="admin-field"><span>Web address</span><input value={form.slug} maxLength={80} placeholder={file?.match(FILE_NAME)?.[2]} onChange={(event) => set('slug', slugFrom(event.target.value, true))} /><small>{wasDraft ? 'Follows the search phrase. Lowercase words joined by dashes.' : 'Published: changing it breaks links people have already shared and resets its place in Google. Best left as it is.'}</small></label>
+          {check.recipe && <SeoChecklist recipe={check.recipe} />}
         </fieldset>
         <fieldset>
           <legend>Ingredients</legend>

@@ -10,6 +10,8 @@ calories: ~130-190
 frequency: Enjoy occasionally; whole fruit and water are good everyday options too.
 image: https://images.unsplash.com/photo-1600271886742-f049cd451bba?auto=format&fit=crop&w=1000&q=85
 imageAlt: A tall glass of orange juice with a citrus slice
+keyword: carrot orange ginger juice
+slug: carrot-orange-ginger-juice
 ---
 
 ## The story

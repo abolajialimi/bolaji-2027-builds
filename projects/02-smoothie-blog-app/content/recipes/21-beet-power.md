@@ -10,6 +10,8 @@ calories: ~150-180
 frequency: 3–4 mornings a week, rotated with the green blends.
 image: https://images.unsplash.com/photo-1551040096-5f4aec6ca12b?auto=format&fit=crop&w=1000&q=85
 imageAlt: Placeholder photo: deep red drinks in jars with straws
+keyword: beet carrot ginger smoothie
+slug: beet-carrot-ginger-smoothie
 draft: true
 ---
 

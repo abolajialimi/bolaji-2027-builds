@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { newsletter, site, type NewsletterProvider } from './siteConfig';
 
 // Plain-language privacy notice. Keep it in step with what the site really does:
@@ -19,12 +19,6 @@ export function PrivacyPage() {
   const provider = newsletter ? PROVIDERS[newsletter.provider] : undefined;
   const contact = site.contactEmail;
 
-  useEffect(() => {
-    const previous = document.title;
-    document.title = 'Privacy — SJT';
-    return () => { document.title = previous; };
-  }, []);
-
   return <article className="privacy-page">
     <p className="section-kicker">SJT · PRIVACY</p>
     <h1>Your privacy, in plain words.</h1>
@@ -32,7 +26,7 @@ export function PrivacyPage() {
 
     <Section title="The short version">
       <ul>
-        <li>SJT doesn’t use cookies, ads or tracking analytics.</li>
+        <li>SJT doesn’t use ads, tracking cookies or outside analytics services. We count visits on our own server, without cookies and without keeping your internet address.</li>
         <li>If you join the email list, your email address is held by our email service so we can send you recipes. You can unsubscribe at any time.</li>
         <li>Saved recipes stay in your own browser. We never see them.</li>
         <li>Designs and photos you make in the shop’s design studio stay on your device. Nothing is uploaded.</li>
@@ -44,6 +38,11 @@ export function PrivacyPage() {
     <Section title="The email list">
       <p>Joining is optional. When you sign up, the address you type goes straight to {provider ? <a href={provider.privacyUrl} target="_blank" rel="noopener noreferrer">{provider.name}</a> : 'our email service'}, which stores it and sends the emails for us. We use it only to send SJT recipes and occasional news about SJT, such as a new guide. We don’t share it with advertisers.</p>
       <p>You’ll get an email asking you to confirm before anything else is sent. Every email has an unsubscribe link, and unsubscribing stops all emails straight away. We rely on your consent for this, and you can withdraw it at any time.</p>
+    </Section>
+
+    <Section title="Counting visits">
+      <p>To know which recipes people read and how they found SJT, our server counts each page view: the page, the website you came from (for example a search engine or Pinterest), any campaign tag in the link, the kind of device (phone, tablet or computer) and your country. It also notes how long the visit lasted.</p>
+      <p>To tell one visitor from another without cookies, the server mixes your internet address and browser name with a secret code that changes every day, and keeps only the scrambled result. Your internet address itself is never saved, and the scrambled result can’t be turned back into it or linked to you on another day. Nothing is stored on your device and nothing is sent to another company. These counts are kept for about 13 months.</p>
     </Section>
 
     <Section title="The design studio">

@@ -10,6 +10,8 @@ calories: ~80-140
 frequency: Enjoy occasionally; include whole produce for fiber in your overall routine.
 image: https://images.unsplash.com/photo-1607644536940-6c300b5784c5?auto=format&fit=crop&w=1000&q=85
 imageAlt: Pineapple juice in a glass with a pineapple wedge
+keyword: pineapple cucumber juice
+slug: pineapple-cucumber-juice
 ---
 
 ## The story

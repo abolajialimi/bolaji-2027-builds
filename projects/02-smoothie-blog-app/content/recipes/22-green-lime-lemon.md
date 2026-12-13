@@ -10,6 +10,8 @@ calories: ~90-120
 frequency: 3–4 mornings a week, rotated with Beet Power.
 image: https://images.unsplash.com/photo-1610622929909-811eadb85ad7?auto=format&fit=crop&w=1000&q=85
 imageAlt: Placeholder photo: green smoothies in a jar and glasses
+keyword: kale green apple smoothie
+slug: kale-green-apple-smoothie
 draft: true
 ---
 

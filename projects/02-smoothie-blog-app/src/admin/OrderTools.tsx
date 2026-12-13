@@ -38,14 +38,26 @@ export function PackingSlips({ orders, onDone }: { orders: Order[]; onDone: () =
   })}</div>;
 }
 
-// A spreadsheet of orders (opens in Excel, Numbers or Google Sheets).
-export function downloadCsv(orders: Order[]) {
+// A CSV file for Excel, Numbers or Google Sheets, downloaded by the browser.
+export function saveCsv(name: string, rows: unknown[][]) {
   // Cells starting with = + - @ could run as formulas in a spreadsheet, so they get a ' first.
   const cell = (value: unknown) => {
     let text = value === undefined || value === null ? '' : String(value);
     if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
     return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
+  const csv = rows.map((row) => row.map(cell).join(',')).join('\r\n');
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' }));
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+// A spreadsheet of orders.
+export function downloadCsv(orders: Order[]) {
   const dollars = (cents?: number) => cents ? (cents / 100).toFixed(2) : '0.00';
   const header = ['Order', 'Date', 'Status', 'Practice', 'Email', 'Name', 'Country', 'City', 'Items', 'Subtotal', 'Shipping', 'Total', 'Refunded', 'Shipping method', 'Carrier', 'Tracking'];
   const rows = orders.map((order) => [
@@ -55,14 +67,7 @@ export function downloadCsv(orders: Order[]) {
     dollars(order.subtotal), dollars(order.shipping), dollars(order.total), dollars(order.refunded), order.shippingLabel,
     order.tracking?.carrier, order.tracking?.number,
   ]);
-  const csv = [header, ...rows].map((row) => row.map(cell).join(',')).join('\r\n');
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
-  link.download = `sjt-orders-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  saveCsv(`sjt-orders-${new Date().toISOString().slice(0, 10)}.csv`, [header, ...rows]);
 }
 
 // Refund part or all of an order through Stripe (practice orders: recorded only).

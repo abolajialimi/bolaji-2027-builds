@@ -20,6 +20,9 @@ export type Recipe = {
   frequency: string;
   image: string;
   imageAlt: string;
+  // Search: the phrase readers type ("peach ginger smoothie") and the web address it lives at.
+  keyword?: string;
+  slug: string;
   draft: boolean;
   story: string[];
   ingredientNotes: string[];
@@ -41,9 +44,11 @@ export function amountText(amount: number) {
   return String(rounded);
 }
 
-export function recipePath(id: string) {
-  return `/blog/${id}`;
+export function recipePath(recipe: { id: string; slug?: string }) {
+  return `/blog/${recipe.slug || recipe.id}`;
 }
+
+export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 // How an ingredient reads: "1 cup baby spinach", "2 cups oat milk", "½ banana".
 // "whole" is dropped (it's implied), and units take a plural above one.

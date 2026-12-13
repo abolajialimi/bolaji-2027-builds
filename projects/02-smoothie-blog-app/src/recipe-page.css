@@ -163,3 +163,10 @@ a.recipe-title { text-decoration: none; }
   .related-grid .related-card:nth-child(3) { display: none; }
   .ingredient-quantity { min-width: 64px; }
 }
+
+/* Search phrase: shown under recipe names in headings and links, so people and search
+   engines both see what the drink is (content/seo.ts). */
+.recipe-keyword { display: block; margin-top: 5px; font: 10px/1.4 'DM Mono', monospace; letter-spacing: .8px; text-transform: uppercase; color: #889478; }
+.recipe-page h1 .recipe-keyword { margin-top: 10px; font-size: 12px; }
+.recipe-intro { margin: 6px 0 0; color: #5f6b5f; font-size: 14px; line-height: 1.6; }
+.hero-copy h1 .hero-kicker { display: block; margin: -4px 0 20px; font: 10px/1.4 'DM Mono', monospace; letter-spacing: .8px; }

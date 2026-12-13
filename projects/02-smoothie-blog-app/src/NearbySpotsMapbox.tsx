@@ -579,8 +579,7 @@ export default function NearbySpotsMapbox({ onNavigate }: { onNavigate?: (event:
   return <section className="nearby-section" id="nearby">
     <div className="nearby-heading">
       <div>
-        <p className="section-kicker">OUT IN THE NEIGHBORHOOD</p>
-        <h2>Find a good sip nearby.</h2>
+        <h1><span className="section-kicker">SMOOTHIE BARS, JUICE BARS & TEA SHOPS NEAR YOU</span>Find a good sip nearby.</h1>
         <p>Smoothie shops, juice bars and tea rooms around you, with today’s hours.</p>
       </div>
       <div className="nearby-actions">
@@ -651,7 +650,7 @@ export default function NearbySpotsMapbox({ onNavigate }: { onNavigate?: (event:
     {homeRecipes.length > 0 && <aside className="nearby-home" aria-labelledby="nearby-home-title">
       <div className="nearby-home-head"><p className="section-kicker">OR MAKE ONE AT HOME</p><h3 id="nearby-home-title">{pickType === 'Tea' ? 'Tea' : `${pickType}s`} from the SJT journal</h3></div>
       <div className="nearby-home-grid">
-        {homeRecipes.map((recipe) => <a key={recipe.id} className="nearby-recipe" href={recipePath(recipe.id)} onClick={onNavigate}><img src={recipe.image.replace(/w=\d+/, 'w=500')} alt="" loading="lazy" /><span><strong>{recipe.title}</strong><small>{recipe.time} min · {recipe.goal}</small></span></a>)}
+        {homeRecipes.map((recipe) => <a key={recipe.id} className="nearby-recipe" href={recipePath(recipe)} onClick={onNavigate}><img src={recipe.image.replace(/w=\d+/, 'w=500')} alt="" loading="lazy" /><span><strong>{recipe.title}</strong><small>{recipe.keyword || recipe.goal} · {recipe.time} min</small></span></a>)}
         {shopPicks.length > 0 && <div className="nearby-shop"><p>From the SJT shop</p>{shopPicks.map((item) => <a key={item.id} href={productPath(item.id)} onClick={onNavigate}>{item.image && <img src={item.image} alt="" loading="lazy" />}<span>{item.name}</span></a>)}</div>}
       </div>
     </aside>}

@@ -10,6 +10,8 @@ calories: ~0-25
 frequency: Enjoy as an occasional or regular unsweetened drink if it suits you.
 image: https://images.unsplash.com/photo-1498481548071-4d439c62cd6e?auto=format&fit=crop&w=1000&q=85
 imageAlt: Fresh mint tea in a glass mug
+keyword: fresh mint tea
+slug: fresh-mint-tea
 ---
 
 ## The story

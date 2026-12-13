@@ -59,7 +59,6 @@ export function SignIn({ next = '/account', title = 'Sign in to SJT', intro }: {
 export function SignInConfirm() {
   const token = new URLSearchParams(window.location.search).get('token') || '';
   const [state, setState] = useState<{ kind: 'idle' | 'working' } | { kind: 'error'; message: string }>({ kind: 'idle' });
-  useEffect(() => { document.title = 'Sign in — SJT'; }, []);
 
   async function confirm() {
     setState({ kind: 'working' });
@@ -88,7 +87,6 @@ export function AccountPage({ onNavigate }: Nav) {
   const [data, setData] = useState<AccountData | null>(null);
   const [error, setError] = useState('');
   const [tab, setTab] = useState<'orders' | 'messages' | 'profile'>(() => new URLSearchParams(window.location.search).get('tab') === 'messages' ? 'messages' : 'orders');
-  useEffect(() => { document.title = 'My Account — SJT'; }, []);
 
   useEffect(() => {
     if (!session.signedIn) { setData(null); return; }

@@ -30,6 +30,8 @@ calories: ~150-180
 frequency: 3–4 mornings a week, rotated with the green blends.
 image: https://images.unsplash.com/photo-...
 imageAlt: A deep red smoothie in a glass beside a halved beetroot
+keyword: beet carrot ginger smoothie
+slug: beet-carrot-ginger-smoothie
 draft: true
 ---
 
@@ -84,7 +86,9 @@ Who should check with their doctor first...
 | `calories` | An estimate such as `~150-180`. Verify it before publishing. |
 | `frequency` | One honest sentence about how often. |
 | `image` | An image URL, or a path such as `/images/beet-power.jpg` for a file you put in `public/images/`. |
-| `imageAlt` | A description of what the photo actually shows, for screen readers and link previews. Required. |
+| `imageAlt` | A description of what the photo actually shows, for screen readers and link previews. Required. With a real photo, name the drink ("Peach ginger smoothie in a glass with sliced peaches"). |
+| `keyword` | Optional. The phrase readers search for, e.g. `peach ginger smoothie`. Goes in the page title, heading, links and description (docs/SEO-AND-GROWTH.md). No health claims. |
+| `slug` | Optional. The web address: `peach-ginger-smoothie` → `/blog/peach-ginger-smoothie`. Without it, the name after the number is used. The old address redirects to it. Don't change it once published. |
 | `draft` | Optional. `true` keeps the post out of the published site. |
 
 ## Ingredients
