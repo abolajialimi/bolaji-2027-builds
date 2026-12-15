@@ -7,11 +7,11 @@ compatibility_date = "2026-12-01"
 
 # Accounts, orders, messages, stock, traffic counts and the rest. Create it in the Cloudflare
 # dashboard (Storage & databases → D1 → Create, name "sjt") or with `npx wrangler d1 create sjt`,
-# and paste its database ID below (the id isn't secret). A deploy fails while it's all zeros.
+# and paste its database ID below (the id isn't secret). Created Dec 2026 in the dashboard.
 [[d1_databases]]
 binding = "SJT_DB"
 database_name = "sjt"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "9fa190f8-25e9-470f-84e2-a5ba46281885"
 migrations_dir = "migrations"
 
 # Customers' design files: only the shop's design studio uses it. Off until the shop opens
