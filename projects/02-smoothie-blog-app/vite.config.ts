@@ -17,7 +17,7 @@ const RESOLVED_ID = `\0${MODULE_ID}`;
 // Turns content/recipes/*.md into `import recipes from 'virtual:sjt-recipes'`.
 // Drafts show in `npm run dev` and are left out of `npm run build`.
 // On build it also writes one HTML page per route and per recipe
-// (dist/blog/<recipe>/index.html), so every address works on any static host.
+// (dist/recipes/<recipe>/index.html), so every address works on any static host.
 function sjtRecipes(siteUrl: string | undefined, shopOpen: boolean): Plugin {
   let includeDrafts = false;
   return {
@@ -40,8 +40,8 @@ function sjtRecipes(siteUrl: string | undefined, shopOpen: boolean): Plugin {
       if (!index || index.type !== 'asset') return;
       const template = String(index.source);
       // The home page shows the blog, so it carries the blog's title and description.
-      index.source = routePageHtml(template, '/blog', siteUrl, shopOpen);
-      for (const route of ['blog', 'nearby', 'shop', 'shop/bag', 'shop/checkout', 'shop/order', 'advertise', 'privacy', 'help/shipping', 'help/returns', 'help/contact', 'order-status', 'account', 'account/sign-in', 'admin']) {
+      index.source = routePageHtml(template, '/recipes', siteUrl, shopOpen);
+      for (const route of ['recipes', 'nearby', 'shop', 'shop/bag', 'shop/checkout', 'shop/order', 'advertise', 'privacy', 'help/shipping', 'help/returns', 'help/contact', 'order-status', 'account', 'account/sign-in', 'admin']) {
         this.emitFile({ type: 'asset', fileName: `${route}/index.html`, source: routePageHtml(template, `/${route}`, siteUrl, shopOpen) });
       }
       // Product pages stay locked until the shop preview is on; the files just make the addresses work.
@@ -50,9 +50,9 @@ function sjtRecipes(siteUrl: string | undefined, shopOpen: boolean): Plugin {
       }
       const recipes = loadRecipes(RECIPES_DIR, false);
       for (const recipe of recipes) {
-        this.emitFile({ type: 'asset', fileName: `blog/${recipe.slug}/index.html`, source: recipePageHtml(template, recipe, siteUrl) });
+        this.emitFile({ type: 'asset', fileName: `recipes/${recipe.slug}/index.html`, source: recipePageHtml(template, recipe, siteUrl) });
       }
-      // Old recipe addresses (/blog/sunrise) move permanently to the search-friendly ones.
+      // Old recipe addresses (/blog/…, /recipes/sunrise) move permanently to the search-friendly ones.
       this.emitFile({ type: 'asset', fileName: '_redirects', source: redirectsFile(recipes) });
       this.emitFile({ type: 'asset', fileName: 'robots.txt', source: robotsTxt(siteUrl) });
       if (siteUrl) {

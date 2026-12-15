@@ -1,6 +1,6 @@
 # Publishing a recipe
 
-Every recipe on `/blog` is one Markdown file in `content/recipes/`. To add a post you add a file. No code changes.
+Every recipe on `/recipes` is one Markdown file in `content/recipes/`. To add a post you add a file. No code changes.
 
 You can also write and edit recipes in a form at **/admin → Blog** (with a preview). It saves the same kind of file, checked the same way. See `docs/ACCOUNTS-AND-ADMIN.md`.
 
@@ -8,7 +8,7 @@ You can also write and edit recipes in a form at **/admin → Blog** (with a pre
 
 1. Copy the newest file in `recipes/` and rename it with the next number, for example `21-beet-power.md`.
    - The number sets the order on the blog.
-   - The words after the number become the recipe's web address, `/blog/beet-power`. Don't rename them once a post is live: shared links and saved recipes depend on it.
+   - The words after the number become the recipe's web address, `/recipes/beet-power`. Don't rename them once a post is live: shared links and saved recipes depend on it.
 2. Put `draft: true` in the header while you write. Drafts show in `npm run dev:smoothie` but are left out of the published build.
 3. Write the post in the story-first order from [`docs/CONTENT-TEMPLATE.md`](../docs/CONTENT-TEMPLATE.md).
 4. When it's ready, delete the `draft: true` line and run `npm run build` (or let your host build it).
@@ -88,7 +88,7 @@ Who should check with their doctor first...
 | `image` | An image URL, or a path such as `/images/beet-power.jpg` for a file you put in `public/images/`. |
 | `imageAlt` | A description of what the photo actually shows, for screen readers and link previews. Required. With a real photo, name the drink ("Peach ginger smoothie in a glass with sliced peaches"). |
 | `keyword` | Optional. The phrase readers search for, e.g. `peach ginger smoothie`. Goes in the page title, heading, links and description (docs/SEO-AND-GROWTH.md). No health claims. |
-| `slug` | Optional. The web address: `peach-ginger-smoothie` → `/blog/peach-ginger-smoothie`. Without it, the name after the number is used. The old address redirects to it. Don't change it once published. |
+| `slug` | Optional. The web address: `peach-ginger-smoothie` → `/recipes/peach-ginger-smoothie`. Without it, the name after the number is used. The old address redirects to it. Don't change it once published. |
 | `draft` | Optional. `true` keeps the post out of the published site. |
 
 ## Ingredients

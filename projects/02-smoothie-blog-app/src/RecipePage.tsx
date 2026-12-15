@@ -92,7 +92,7 @@ export function RecipePage({ recipe, isSaved, onToggleSave, onAddToList, onNavig
   return <article className={`recipe-modal recipe-page ${kitchen ? 'kitchen-mode' : ''}`} aria-labelledby="recipe-page-title">
     <img className="modal-image" src={recipe.image} alt={recipe.imageAlt} />
     <div className="modal-content">
-      <a className="recipe-page-back" href="/blog" onClick={onNavigate}>← All recipes</a>
+      <a className="recipe-page-back" href="/recipes" onClick={onNavigate}>← All recipes</a>
       <p className="section-kicker">{recipe.type.toUpperCase()} · {recipe.category.toUpperCase()} · {recipe.time} MIN</p>
       <div className="recipe-page-title-row">
         <h1 id="recipe-page-title">{recipe.title}{recipe.keyword && <span className="recipe-keyword">{recipe.keyword}</span>}</h1>
@@ -171,6 +171,6 @@ export function RecipeNotFound({ onNavigate }: { onNavigate: (event: MouseEvent<
     <p className="section-kicker">THE RECIPE INDEX</p>
     <h1>We couldn’t find that recipe.</h1>
     <p>It may have been renamed or not published yet.</p>
-    <a href="/blog" onClick={onNavigate}>← All recipes</a>
+    <a href="/recipes" onClick={onNavigate}>← All recipes</a>
   </section>;
 }

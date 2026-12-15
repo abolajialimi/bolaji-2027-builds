@@ -7,7 +7,7 @@ Goal: traffic engine running. Recipes only visible; e-commerce locked until Phas
 Content rule: every recipe tells its health story — organic ingredients, quality over quantity, calories, frequency, blood pressure / heartbeat / digestion connection.
 - [ ] Pick platform + domain, clean theme with collection artwork
 - [x] Recipes are Markdown files in `content/recipes/` (one file per post, drafts supported, checked at build), so a weekly post needs no code change
-- [x] Every recipe has its own page at `/blog/<name>` with search and link-preview tags built in; set `SJT_SITE_URL` once the domain is picked to add the sitemap
+- [x] Every recipe has its own page at `/recipes/<name>` with search and link-preview tags built in; set `SJT_SITE_URL` once the domain is picked to add the sitemap
 - [ ] Publish first 4 posts from existing morning-smoothie recipes (use CONTENT-TEMPLATE.md — story-first format, Post #1 Beet Power already drafted, first 12 mapped)
 - [ ] Weekly cadence: 1 post/week (smoothie / juice / infused tea rotation)
 - [x] Email list signup built: an optional box on the blog and each recipe page (no popup, no sign-in needed to read). Live once `VITE_SJT_NEWSLETTER_*` points at the chosen email service
@@ -35,7 +35,7 @@ Goal: first revenue.
 
 ## Website Information Architecture
 
-- `/blog`: recipe journal, filtered by drink type and wellness goal, 12 cards per page.
+- `/recipes`: recipe journal, filtered by drink type and wellness goal, 12 cards per page.
 - `/nearby`: standalone local discovery page.
 - `/shop`: short locked page in public builds; the Q3/Q4 storefront prototype is enabled only with `VITE_SJT_COMMERCE_PREVIEW=true` in local development.
 

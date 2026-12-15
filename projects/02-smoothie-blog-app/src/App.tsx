@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { ShopLocked, ShopPreview } from './CommercePages';
 import recipes from 'virtual:sjt-recipes';
-import { WELLNESS_GOALS, ingredientText, recipePath, type Recipe } from '../content/recipe-schema';
+import { WELLNESS_GOALS, ingredientText, OLD_RECIPES_PATH, RECIPES_PATH, recipePath, type Recipe } from '../content/recipe-schema';
 import { matchesSearch } from './recipeSearch';
 import { RecipeNotFound, RecipePage } from './RecipePage';
 import { AdvertisePage } from './AdvertisePage';
@@ -39,7 +39,7 @@ const RECIPE_PAGE_SIZE = 12;
 const TIME_OPTIONS = [{ max: 0, label: 'Any time' }, { max: 5, label: '5 min or less' }, { max: 10, label: '10 min or less' }] as const;
 const slug = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
-// The index's search and filters live in the address (/blog?q=ginger&type=tea&goal=calm-mind&time=5),
+// The index's search and filters live in the address (/recipes?q=ginger&type=tea&goal=calm-mind&time=5),
 // so a search can be bookmarked or shared and survives a reload.
 function filtersFromUrl() {
   const params = new URLSearchParams(window.location.search);
@@ -73,8 +73,11 @@ function App() {
   // Re-renders when only the ?query changes (for example /help/contact → /help/contact?topic=return).
   const [, setSearch] = useState(window.location.search);
   const restoreScroll = useRef<number | null>(null);
-  const recipeId = pathname.match(/^\/blog\/([^/]+)$/)?.[1];
-  // Found by its address, or by its old one (/blog/sunrise), which then moves to the new address.
+  const recipeMatch = pathname.match(/^\/(recipes|blog)\/([^/]+)$/);
+  const recipeId = recipeMatch?.[2];
+  // Found by its address, or by an old one (/blog/…, /recipes/sunrise), which then moves to the new
+  // address. On the live site Cloudflare redirects those first (dist/_redirects); this covers the Mac.
+  const oldAddress = Boolean(recipeMatch && `/${recipeMatch[1]}` === OLD_RECIPES_PATH);
   const recipe = recipeId ? recipes.find((item) => item.slug === recipeId) || recipes.find((item) => item.id === recipeId) : undefined;
   const isRecipePage = Boolean(recipeId);
   const isNearbyPage = pathname === '/nearby';
@@ -85,13 +88,17 @@ function App() {
   const bag = useBag();
   const session = useSession();
   useEffect(() => {
-    if (recipe && recipeId !== recipe.slug) {
+    if (recipe && (recipeId !== recipe.slug || oldAddress)) {
       history.replaceState(history.state, '', `${recipePath(recipe)}${window.location.search}${window.location.hash}`);
       setPathname(recipePath(recipe));
     }
-  }, [recipe, recipeId]);
+    else if (pathname === OLD_RECIPES_PATH) {
+      history.replaceState(history.state, '', `${RECIPES_PATH}${window.location.search}${window.location.hash}`);
+      setPathname(RECIPES_PATH);
+    }
+  }, [recipe, recipeId, oldAddress, pathname]);
   // Counted by the SJT server (Admin → Traffic). Waits for an old recipe address to move first.
-  useEffect(() => { if (!(recipe && recipeId !== recipe.slug)) countPageView(pathname); }, [pathname, recipe, recipeId]);
+  useEffect(() => { if (!(recipe && (recipeId !== recipe.slug || oldAddress)) && pathname !== OLD_RECIPES_PATH) countPageView(pathname); }, [pathname, recipe, recipeId, oldAddress]);
   // Title, description and address tags for the page being shown (content/seo.ts).
   useEffect(() => {
     const page = recipe ? recipeSeo(recipe) : product ? productSeo(product) : pageSeo(pathname);
@@ -276,10 +283,10 @@ function App() {
 
   return <main className="blender-app">
     <header className="site-header">
-      <a className="wordmark" href="/blog" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a>
-      <nav className="desktop-nav" aria-label="Main navigation"><a href="/blog" aria-current={isBlogPage || isRecipePage ? 'page' : undefined}>Blog</a><a href="/nearby" aria-current={isNearbyPage ? 'page' : undefined}>Nearby</a><a className={!commercePreview ? 'locked-nav' : ''} href="/shop" aria-current={isShopPage ? 'page' : undefined}>Shop <small>{commercePreview ? 'PREVIEW' : 'LOCKED'}</small></a>{commercePreview && <a className="bag-link" href="/shop/bag" onClick={followLink} aria-current={shopPage === 'bag' ? 'page' : undefined} aria-label={`Bag, ${bagCount(bag)} item${bagCount(bag) === 1 ? '' : 's'}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" d="M5 8h14l-1 13H6L5 8Z" /><path fill="none" stroke="currentColor" strokeWidth="1.6" d="M9 10V6.5a3 3 0 0 1 6 0V10" /></svg>{bagCount(bag) > 0 && <span>{bagCount(bag)}</span>}</a>}{commercePreview && <a className="bag-link account-link" href="/account" onClick={followLink} aria-current={servicePage === 'account' ? 'page' : undefined} aria-label={session.signedIn ? 'My account' : 'Sign in'}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" strokeWidth="1.6" /><path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6" /></svg>{session.signedIn && <i className="account-dot" aria-hidden="true" />}</a>}</nav>
+      <a className="wordmark" href="/recipes" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a>
+      <nav className="desktop-nav" aria-label="Main navigation"><a href="/recipes" aria-current={isBlogPage || isRecipePage ? 'page' : undefined}>Recipes</a><a href="/nearby" aria-current={isNearbyPage ? 'page' : undefined}>Nearby</a><a className={!commercePreview ? 'locked-nav' : ''} href="/shop" aria-current={isShopPage ? 'page' : undefined}>Shop <small>{commercePreview ? 'PREVIEW' : 'LOCKED'}</small></a>{commercePreview && <a className="bag-link" href="/shop/bag" onClick={followLink} aria-current={shopPage === 'bag' ? 'page' : undefined} aria-label={`Bag, ${bagCount(bag)} item${bagCount(bag) === 1 ? '' : 's'}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" d="M5 8h14l-1 13H6L5 8Z" /><path fill="none" stroke="currentColor" strokeWidth="1.6" d="M9 10V6.5a3 3 0 0 1 6 0V10" /></svg>{bagCount(bag) > 0 && <span>{bagCount(bag)}</span>}</a>}{commercePreview && <a className="bag-link account-link" href="/account" onClick={followLink} aria-current={servicePage === 'account' ? 'page' : undefined} aria-label={session.signedIn ? 'My account' : 'Sign in'}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.8" fill="none" stroke="currentColor" strokeWidth="1.6" /><path fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6" /></svg>{session.signedIn && <i className="account-dot" aria-hidden="true" />}</a>}</nav>
       <div className="header-tools">{(isBlogPage || isRecipePage) && shoppingItems.length > 0 && <button className="saved-button list-button" onClick={() => setShoppingOpen(true)} aria-haspopup="dialog" aria-label={`Shopping list, ${shoppingItems.filter((item) => !item.done).length} to get`}>List <span>{String(shoppingItems.filter((item) => !item.done).length).padStart(2, '0')}</span></button>}
-      {isBlogPage || isRecipePage ? <button className={`saved-button ${showSaved ? 'selected' : ''}`} onClick={() => { if (isRecipePage) { history.pushState({ scrollY: 0 }, '', '/blog'); setPathname('/blog'); setShowSaved(true); restoreScroll.current = SCROLL_TO_RECIPES; } else setShowSaved(!showSaved); setCategory('Everything'); setGoal('All goals'); setRecipePage(1); }} aria-pressed={isBlogPage && showSaved}>Saved <span>{saved.length.toString().padStart(2, '0')}</span></button> : <a className="saved-button back-to-blog" href="/blog">Back to blog</a>}</div>
+      {isBlogPage || isRecipePage ? <button className={`saved-button ${showSaved ? 'selected' : ''}`} onClick={() => { if (isRecipePage) { history.pushState({ scrollY: 0 }, '', RECIPES_PATH); setPathname(RECIPES_PATH); setShowSaved(true); restoreScroll.current = SCROLL_TO_RECIPES; } else setShowSaved(!showSaved); setCategory('Everything'); setGoal('All goals'); setRecipePage(1); }} aria-pressed={isBlogPage && showSaved}>Saved <span>{saved.length.toString().padStart(2, '0')}</span></button> : <a className="saved-button back-to-blog" href="/blog">Back to blog</a>}</div>
     </header>
 
     {isBlogPage && <>
@@ -332,7 +339,7 @@ function App() {
       <a href="/order-status" onClick={followLink}>Check Order Status</a>
       <a href="/help/contact?topic=feedback" onClick={followLink}>Send Feedback</a>
     </nav>}
-    <footer className="site-footer" id="about"><a className="wordmark" href="/blog" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a><span>Smoothies, juices & tea, made with care.</span><nav className="footer-links" aria-label="Follow and work with SJT"><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a>{socialProfiles.map((profile) => <a key={profile.network} className="footer-social" href={profile.url} target="_blank" rel="noopener noreferrer" aria-label={`SJT on ${profile.name} (opens in a new tab)`}>{icons[profile.network]}</a>)}</nav><span>© 2027 · SJT by Apinke Studio</span></footer>
+    <footer className="site-footer" id="about"><a className="wordmark" href="/recipes" aria-label="SJT home"><span className="wordmark-icon">SJT</span><span>SJT<br /><i>sip journal</i></span></a><span>Smoothies, juices & tea, made with care.</span><nav className="footer-links" aria-label="Follow and work with SJT"><a href="/advertise">Advertise</a><a href="/privacy">Privacy</a>{socialProfiles.map((profile) => <a key={profile.network} className="footer-social" href={profile.url} target="_blank" rel="noopener noreferrer" aria-label={`SJT on ${profile.name} (opens in a new tab)`}>{icons[profile.network]}</a>)}</nav><span>© 2027 · SJT by Apinke Studio</span></footer>
 
     {(isBlogPage || isRecipePage) && shoppingOpen && <div className="drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setShoppingOpen(false); }}><aside className="shopping-drawer" role="dialog" aria-modal="true" aria-labelledby="shopping-heading"><button className="modal-close" onClick={() => setShoppingOpen(false)} aria-label="Close shopping list">×</button><p className="section-kicker">A LITTLE LIST</p><h2 id="shopping-heading">Market things.</h2><p className="drawer-copy">{shoppingItems.length ? 'Kept on this device until you clear it. Tick things off as you shop.' : 'Add ingredients from any recipe with “Add to shopping list”.'}</p>{shoppingItems.length > 0 && <><ul>{shoppingItems.map((item) => <li key={item.text} className={item.done ? 'done' : ''}><label><input type="checkbox" checked={item.done} onChange={() => setShoppingItems((current) => current.map((entry) => entry.text === item.text ? { ...entry, done: !entry.done } : entry))} /><span>{item.text}</span></label><button className="list-remove" onClick={() => setShoppingItems((current) => current.filter((entry) => entry.text !== item.text))} aria-label={`Remove ${item.text}`}>×</button></li>)}</ul>
       <div className="list-actions"><button onClick={copyList}>{listMessage || 'Copy list'}</button>{typeof navigator.share === 'function' && <button onClick={shareList}>Share</button>}{shoppingItems.some((item) => item.done) && <button onClick={() => setShoppingItems((current) => current.filter((item) => !item.done))}>Remove ticked</button>}</div>

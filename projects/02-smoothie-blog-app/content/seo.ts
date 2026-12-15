@@ -24,7 +24,7 @@ export type PageSeo = {
 
 // Public pages. Private ones (account, bag, checkout, admin) are never listed.
 export const PAGES: PageSeo[] = [
-  { path: '/blog', title: 'Smoothie, Juice & Tea Recipes · SJT by Apinke Studio', keyword: 'smoothie, juice and tea recipes', heading: 'Smoothie, juice & tea recipes. A little good in your glass.',
+  { path: '/recipes', title: 'Smoothie, Juice & Tea Recipes · SJT by Apinke Studio', keyword: 'smoothie, juice and tea recipes', heading: 'Smoothie, juice & tea recipes. A little good in your glass.',
     description: 'Smoothie, juice and tea recipes for real life: blended, pressed or steeped, most in 10 minutes, each with the story of what’s in the glass.', index: true },
   { path: '/nearby', title: 'Smoothie & Juice Bars Near You · SJT', keyword: 'smoothie and juice bars near me', heading: 'Smoothie bars, juice bars & tea shops near you. Find a good sip nearby.',
     description: 'Find smoothie bars, juice bars and tea shops near you on a map, with opening hours and directions, or make the drink at home with an SJT recipe.', index: true },
@@ -45,7 +45,7 @@ export const PAGES: PageSeo[] = [
   { path: '/admin', title: 'Admin · SJT', description: 'SJT admin.', index: false },
 ];
 
-export const pageSeo = (path: string) => PAGES.find((page) => page.path === (path === '/' ? '/blog' : path));
+export const pageSeo = (path: string) => PAGES.find((page) => page.path === (path === '/' ? '/recipes' : path));
 
 // "peach ginger smoothie" → "Peach Ginger Smoothie"
 export const titleCase = (text: string) => text.replace(/\b([a-z])/g, (letter) => letter.toUpperCase()).replace(/(?<=\S )(And|Or|With|Of|The|A|An|In|On|At|To|By|For)\b/g, (word) => word.toLowerCase());
@@ -120,7 +120,7 @@ export function seoChecks(page: PageSeo, text?: string, linkText?: string): SeoC
   const slug = (page.path.split('/').pop() || '').replace(/-/g, ' ');
   return [
     check('title', hasPhrase(page.title, phrase) && page.title.length <= 65, `“${page.title}” (${page.title.length} characters)`, page.title.length > 65 ? `Too long for Google: ${page.title.length} characters (keep under 60).` : 'The phrase isn’t in the title.'),
-    page.path === '/blog'
+    page.path === '/recipes'
       ? check('address', null, 'The home page: its address is the domain', '')
       : check('address', hasPhrase(slug, phrase), page.path, `${page.path} doesn’t contain the phrase’s words.`),
     check('heading', Boolean(page.heading && hasPhrase(page.heading, phrase)), 'In the main heading', `The main heading (“${page.heading || 'none'}”) doesn’t contain the phrase.`),
@@ -156,6 +156,6 @@ export function websiteData(siteUrl?: string) {
   return {
     '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, alternateName: [SITE_SHORT, 'SJT Smoothies, Juices & Tea'],
     publisher: { '@type': 'Organization', name: SITE_NAME, parentOrganization: { '@type': 'Organization', name: PARENT.name, url: PARENT.url } },
-    ...(siteUrl ? { url: `${siteUrl}/blog`, potentialAction: { '@type': 'SearchAction', target: `${siteUrl}/blog?q={search_term_string}`, 'query-input': 'required name=search_term_string' } } : {}),
+    ...(siteUrl ? { url: `${siteUrl}/recipes`, potentialAction: { '@type': 'SearchAction', target: `${siteUrl}/recipes?q={search_term_string}`, 'query-input': 'required name=search_term_string' } } : {}),
   };
 }

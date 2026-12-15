@@ -102,7 +102,7 @@ function RecipeEditor({ stem, list, head, onClose, onCreated }: {
       const recipe = parseRecipe(file, markdown);
       if (!recipeImageOk(recipe.image)) return { error: 'The photo must be a web address starting with https:// or a file in public/ starting with /.' };
       const clash = list.recipes.find((item) => item.file !== file && [item.slug, item.id].some((address) => address === recipe.slug || address === recipe.id));
-      if (clash) return { error: `The web address /blog/${recipe.slug} is already used by “${clash.title}”. Choose another one.` };
+      if (clash) return { error: `The web address /recipes/${recipe.slug} is already used by “${clash.title}”. Choose another one.` };
       return { recipe };
     } catch (error) {
       return { error: (error as Error).message };
@@ -171,7 +171,7 @@ function RecipeEditor({ stem, list, head, onClose, onCreated }: {
     {head(stem ? form.title || 'Recipe' : 'New recipe', <button type="button" className="account-text-button" onClick={() => { if (!dirty || confirm('Leave without saving your changes?')) onClose(); }}>← All recipes</button>)}
     <div className="admin-recipe-bar">
       <span className={`admin-badge ${wasDraft ? 'status-awaiting-payment' : 'status-delivered'}`}>{!stem ? 'Not saved yet' : wasDraft ? 'Draft' : 'Published'}</span>
-      <span className="admin-mono">{check.recipe ? recipePath(check.recipe) : file ? `/blog/${form.slug || file.match(FILE_NAME)?.[2]}` : '/blog/…'}</span>
+      <span className="admin-mono">{check.recipe ? recipePath(check.recipe) : file ? `/recipes/${form.slug || file.match(FILE_NAME)?.[2]}` : '/recipes/…'}</span>
       {stem && !wasDraft && <a href={recipePath({ id: stem.replace(/^\d+-/, ''), slug: recipeFormFrom(original).slug })} target="_blank" rel="noopener noreferrer">Open on the blog ↗</a>}
       <div className="admin-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'write'} className={tab === 'write' ? 'active' : ''} onClick={() => setTab('write')}>Write</button>

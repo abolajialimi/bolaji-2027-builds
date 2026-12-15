@@ -54,9 +54,9 @@ Recipe files are in `content/recipes/`. How to edit them: `content/README.md`.
 
 ## 3. Pages
 
-- [ ] **Blog home** (`/blog`): headline, introduction, filters, the "optional" email box
+- [ ] **Blog home** (`/recipes`): headline, introduction, filters, the "optional" email box
       (only appears once an email service is set up)
-- [ ] **Recipe pages** (`/blog/<recipe>`): layout, share button, save star
+- [ ] **Recipe pages** (`/recipes/<recipe>`): layout, share button, save star
 - [ ] **Nearby** (`/nearby`): wording and results in your area
 - [ ] **Advertise** (`/advertise`): the offers and "How we work" text. Shows "Advertising
       enquiries open soon" until you give an advertising email address

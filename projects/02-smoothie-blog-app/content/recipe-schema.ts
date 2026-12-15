@@ -44,8 +44,13 @@ export function amountText(amount: number) {
   return String(rounded);
 }
 
+// Where the recipes live. Was /blog until Dec 2026: "recipes" is a word people search for.
+// Old /blog addresses redirect (content/recipe-pages.ts redirectsFile).
+export const RECIPES_PATH = '/recipes';
+export const OLD_RECIPES_PATH = '/blog';
+
 export function recipePath(recipe: { id: string; slug?: string }) {
-  return `/blog/${recipe.slug || recipe.id}`;
+  return `${RECIPES_PATH}/${recipe.slug || recipe.id}`;
 }
 
 export const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

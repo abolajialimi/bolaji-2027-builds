@@ -2,7 +2,7 @@
 // (iMessage, WhatsApp, Facebook, X) see each page's own title, description, address and photo
 // without running any JavaScript. What goes in them is in content/seo.ts.
 
-import { ingredientText, recipePath, type Recipe } from './recipe-schema';
+import { ingredientText, recipePath, type Recipe, OLD_RECIPES_PATH, RECIPES_PATH } from './recipe-schema';
 import { breadcrumbData, jsonLd, PARENT, pageSeo, PAGES, productSeo, recipeSeo, SITE_NAME, websiteData, type PageSeo } from './seo';
 import { products } from './shop-catalog';
 
@@ -62,7 +62,7 @@ export function pageHtml(template: string, page: PageSeo, siteUrl?: string, data
 }
 
 export function recipePageHtml(template: string, recipe: Recipe, siteUrl?: string) {
-  const crumbs = breadcrumbData([['Recipes', '/blog'], [`${recipe.type} recipes`, `/blog?type=${recipe.type.toLowerCase()}`], [recipe.title, recipePath(recipe)]], siteUrl);
+  const crumbs = breadcrumbData([['Recipes', '/recipes'], [`${recipe.type} recipes`, `/recipes?type=${recipe.type.toLowerCase()}`], [recipe.title, recipePath(recipe)]], siteUrl);
   return pageHtml(template, recipeSeo(recipe), siteUrl, [recipeData(recipe, siteUrl), crumbs], 'article');
 }
 
@@ -73,7 +73,7 @@ export function routePageHtml(template: string, path: string, siteUrl?: string, 
   const page: PageSeo = product ? productSeo(product, shopOpen) : known
     ? { ...known, index: known.index || (shopOpen && path === '/shop') }
     : { path, title: SITE_NAME, description: 'SJT: smoothie, juice and tea recipes for real life.', index: false };
-  return pageHtml(template, page, siteUrl, path === '/blog' ? [websiteData(siteUrl)] : []);
+  return pageHtml(template, page, siteUrl, path === '/recipes' ? [websiteData(siteUrl)] : []);
 }
 
 export function sitemapXml(recipes: Recipe[], siteUrl: string, shopOpen = false) {
@@ -86,7 +86,15 @@ export function robotsTxt(siteUrl?: string) {
   return ['User-agent: *', 'Allow: /', 'Disallow: /admin', 'Disallow: /account', 'Disallow: /api/', 'Disallow: /shop/bag', 'Disallow: /shop/checkout', 'Disallow: /shop/order', '', ...(siteUrl ? [`Sitemap: ${siteUrl}/sitemap.xml`] : [])].join('\n') + '\n';
 }
 
-// Cloudflare Pages redirects: old recipe addresses (/blog/sunrise) → the search-friendly one.
+// Cloudflare Pages redirects (the first matching line wins): old recipe names (/recipes/sunrise)
+// → the search-friendly address, then anything left under the old /blog section → /recipes.
 export function redirectsFile(recipes: Recipe[]) {
-  return recipes.filter((recipe) => recipe.slug !== recipe.id).map((recipe) => `/blog/${recipe.id} ${recipePath(recipe)} 301`).join('\n') + '\n';
+  const renamed = recipes.filter((recipe) => recipe.slug !== recipe.id);
+  return [
+    ...renamed.map((recipe) => `${RECIPES_PATH}/${recipe.id} ${recipePath(recipe)} 301`),
+    ...recipes.map((recipe) => `${OLD_RECIPES_PATH}/${recipe.id} ${recipePath(recipe)} 301`),
+    ...renamed.map((recipe) => `${OLD_RECIPES_PATH}/${recipe.slug} ${recipePath(recipe)} 301`),
+    `${OLD_RECIPES_PATH} ${RECIPES_PATH} 301`,
+    `${OLD_RECIPES_PATH}/* ${RECIPES_PATH}/:splat 301`,
+  ].join('\n') + '\n';
 }

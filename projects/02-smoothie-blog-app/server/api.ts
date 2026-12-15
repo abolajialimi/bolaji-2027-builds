@@ -938,7 +938,7 @@ async function recipeRoute(ctx: Ctx, stem: string | undefined, method: string) {
         let theirs = [item.file.match(FILE_NAME)?.[2] || ''];
         try { const other = parseRecipe(item.file, item.source); theirs = [other.slug, other.id]; } catch { /* a broken file keeps its name */ }
         const taken = theirs.find((address) => mine.has(address));
-        if (taken) return fail(409, `The address /blog/${taken} is already used by ${item.file}. Choose another web address.`);
+        if (taken) return fail(409, `The address /recipes/${taken} is already used by ${item.file}. Choose another web address.`);
       }
       const before = input?.create ? undefined : await source.get(file);
       const wasDraft = (() => { try { return before ? parseRecipe(file, before.source).draft : true; } catch { return true; } })();

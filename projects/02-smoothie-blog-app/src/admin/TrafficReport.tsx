@@ -28,9 +28,9 @@ const shortDate = (date: string) => new Date(`${date}T00:00:00Z`).toLocaleDateSt
 const duration = (seconds: number) => seconds < 60 ? `${seconds}s` : `${Math.floor(seconds / 60)}m ${String(seconds % 60).padStart(2, '0')}s`;
 const number = (value: number) => value.toLocaleString('en-US');
 
-// "/blog/peach-ginger-smoothie" → "The slow morning (peach ginger smoothie)"
+// "/recipes/peach-ginger-smoothie" (or its old /blog address) → "The slow morning (peach ginger smoothie)"
 function pageName(path: string) {
-  const recipe = builtRecipes.find((item) => `/blog/${item.slug}` === path || `/blog/${item.id}` === path);
+  const recipe = builtRecipes.find((item) => ['/recipes', '/blog'].some((base) => `${base}/${item.slug}` === path || `${base}/${item.id}` === path));
   if (recipe) return recipe.keyword ? `${recipe.title} (${recipe.keyword})` : recipe.title;
   if (path === '/') return 'Home';
   return pageSeo(path)?.title.replace(/ · SJT( Shop)?$/, '') || path;

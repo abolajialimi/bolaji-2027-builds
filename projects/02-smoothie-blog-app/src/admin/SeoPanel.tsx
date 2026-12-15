@@ -13,7 +13,7 @@ const markLabel = (ok: boolean | null) => ok === null ? 'look at the page' : ok 
 // How the page shows in Google's results (roughly: Google may shorten or reword it).
 export function SearchSnippet({ page }: { page: PageSeo }) {
   return <div className="seo-snippet" aria-label="How it looks in Google">
-    <span className="seo-snippet-url">SJT › {page.path.split('/').filter(Boolean).join(' › ') || 'blog'}</span>
+    <span className="seo-snippet-url">SJT › {page.path.split('/').filter(Boolean).join(' › ') || 'recipes'}</span>
     <strong>{page.title.length > 62 ? `${page.title.slice(0, 60)}…` : page.title}</strong>
     <p>{page.description}</p>
   </div>;

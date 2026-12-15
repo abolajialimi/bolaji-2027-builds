@@ -23,7 +23,7 @@ A keyword is the phrase a reader types into Google: *peach ginger smoothie*, not
 
 | Page | Main phrase | Supporting phrases |
 |---|---|---|
-| Home / blog `/blog` | smoothie, juice and tea recipes | healthy smoothie recipes, homemade juice recipes, herbal tea recipes |
+| Home / recipes `/recipes` (the home page shows it too) | smoothie, juice and tea recipes | healthy smoothie recipes, homemade juice recipes, herbal tea recipes |
 | Nearby `/nearby` | smoothie and juice bars near me | tea shops near me, juice bar near me |
 | Shop `/shop` (when open) | smoothie and tea gifts | smoothie recipe book, insulated smoothie cup, tea gift set |
 | Section pages (⬜ next) | green smoothie recipes · fresh juice recipes · iced tea recipes | breakfast smoothies, protein smoothies, herbal teas |
@@ -32,26 +32,26 @@ A keyword is the phrase a reader types into Google: *peach ginger smoothie*, not
 
 | Recipe | Main phrase | Address |
 |---|---|---|
-| The slow morning | peach ginger smoothie | /blog/peach-ginger-smoothie |
-| Garden at noon | spinach pear smoothie | /blog/spinach-pear-smoothie |
-| Berry after rain | blueberry oat smoothie | /blog/blueberry-oat-smoothie |
-| Somewhere warm | pineapple coconut smoothie | /blog/pineapple-coconut-smoothie |
-| A little cocoa | chocolate banana smoothie | /blog/chocolate-banana-smoothie |
-| Ruby hour | strawberry beet smoothie | /blog/strawberry-beet-smoothie |
-| Citrus on the counter | carrot orange ginger juice | /blog/carrot-orange-ginger-juice |
-| The green press | cucumber celery green juice | /blog/cucumber-celery-green-juice |
-| Ruby root juice | beet apple juice | /blog/beet-apple-juice |
-| Mint, steeped slowly | fresh mint tea | /blog/fresh-mint-tea |
-| Ginger after rain | lemon ginger tea | /blog/lemon-ginger-tea |
-| Hibiscus in the afternoon | iced hibiscus tea | /blog/iced-hibiscus-tea |
-| Soft green morning | avocado spinach smoothie | /blog/avocado-spinach-smoothie |
-| Mango, slow and golden | mango oat smoothie | /blog/mango-oat-smoothie |
-| Strawberry garden | strawberry basil smoothie | /blog/strawberry-basil-smoothie |
-| Cherry after hours | cherry chocolate smoothie | /blog/cherry-chocolate-smoothie |
-| Pineapple on ice | pineapple cucumber juice | /blog/pineapple-cucumber-juice |
-| Red summer glass | watermelon mint juice | /blog/watermelon-mint-juice |
-| Rooibos by the window | rooibos orange tea | /blog/rooibos-orange-tea |
-| Apple peel simmer | apple cinnamon tea | /blog/apple-cinnamon-tea |
+| The slow morning | peach ginger smoothie | /recipes/peach-ginger-smoothie |
+| Garden at noon | spinach pear smoothie | /recipes/spinach-pear-smoothie |
+| Berry after rain | blueberry oat smoothie | /recipes/blueberry-oat-smoothie |
+| Somewhere warm | pineapple coconut smoothie | /recipes/pineapple-coconut-smoothie |
+| A little cocoa | chocolate banana smoothie | /recipes/chocolate-banana-smoothie |
+| Ruby hour | strawberry beet smoothie | /recipes/strawberry-beet-smoothie |
+| Citrus on the counter | carrot orange ginger juice | /recipes/carrot-orange-ginger-juice |
+| The green press | cucumber celery green juice | /recipes/cucumber-celery-green-juice |
+| Ruby root juice | beet apple juice | /recipes/beet-apple-juice |
+| Mint, steeped slowly | fresh mint tea | /recipes/fresh-mint-tea |
+| Ginger after rain | lemon ginger tea | /recipes/lemon-ginger-tea |
+| Hibiscus in the afternoon | iced hibiscus tea | /recipes/iced-hibiscus-tea |
+| Soft green morning | avocado spinach smoothie | /recipes/avocado-spinach-smoothie |
+| Mango, slow and golden | mango oat smoothie | /recipes/mango-oat-smoothie |
+| Strawberry garden | strawberry basil smoothie | /recipes/strawberry-basil-smoothie |
+| Cherry after hours | cherry chocolate smoothie | /recipes/cherry-chocolate-smoothie |
+| Pineapple on ice | pineapple cucumber juice | /recipes/pineapple-cucumber-juice |
+| Red summer glass | watermelon mint juice | /recipes/watermelon-mint-juice |
+| Rooibos by the window | rooibos orange tea | /recipes/rooibos-orange-tea |
+| Apple peel simmer | apple cinnamon tea | /recipes/apple-cinnamon-tea |
 
 Drafts have phrases too (in their files). Several draft names ("Gut Flush", "Lung Clear", "Iron Boost", "Citrus Cleanse") read as health claims; their search phrases avoid that, and the names should be reviewed before they're published.
 
@@ -64,7 +64,7 @@ Every page uses its main phrase naturally (written for people, never stuffed or 
 | # | Place | How SJT does it | Status |
 |---|---|---|---|
 | 1 | **Page title** (`<title>`, the blue link in Google) | "Peach Ginger Smoothie Recipe: The Slow Morning · SJT", under 60 characters, phrase first | ✅ |
-| 2 | **Web address** | `/blog/peach-ginger-smoothie`. Old addresses (`/blog/sunrise`) send visitors and Google to the new one (a permanent 301 redirect) | ✅ |
+| 2 | **Web address** | `/recipes/peach-ginger-smoothie`. Old addresses (`/recipes/sunrise`, and anything under the former `/blog` section) send visitors and Google to the new one (a permanent 301 redirect) | ✅ |
 | 3 | **Headings** | The page's one `<h1>` holds the recipe name *and* the phrase ("The slow morning · Peach ginger smoothie"); `<h2>`s for Ingredients and Method | ✅ |
 | 4 | **Text** | Phrase in the first paragraph of the page, plus the deck and the ingredients. The intro line under the heading says it in plain words | ✅ |
 | 5 | **Link text** | Every link to a recipe shows the phrase, not "click here" or "view" (cards, "More like this", Nearby). Ask other sites to do the same (section 3) | ✅ |
@@ -92,7 +92,7 @@ Every page uses its main phrase naturally (written for people, never stuffed or 
 Links from real, related sites tell Google that SJT is worth showing. The words inside the link (the **anchor text**) tell Google what the page is about, so:
 
 - Ask for a link to **the exact page** it's about, with the **phrase in the link text**, as a normal `<a>` tag:
-  `<a href="https://<sjt-domain>/blog/peach-ginger-smoothie">peach ginger smoothie recipe</a>`
+  `<a href="https://<sjt-domain>/recipes/peach-ginger-smoothie">peach ginger smoothie recipe</a>`
 - The page it points to must use the **same words** in its title, heading and text (section 2 makes sure of this).
 - Never buy links or swap links in bulk: Google penalises it. A handful of genuine links beats hundreds of junk ones.
 
