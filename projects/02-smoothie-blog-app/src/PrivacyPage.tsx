@@ -22,7 +22,7 @@ export function PrivacyPage() {
   return <article className="privacy-page">
     <p className="section-kicker">SJT · PRIVACY</p>
     <h1>Your privacy, in plain words.</h1>
-    <p className="privacy-lede">You can read every recipe on SJT without an account, without signing up and without telling us anything about yourself. This page explains the few things that do involve your information. Last updated {LAST_UPDATED}.</p>
+    <p className="privacy-lede">You can read every recipe on SJT without an account, without signing up and without telling us anything about yourself. This page explains the few things that do involve your information. SJT is run by Apinke Studio, which is responsible for the information described here. Last updated {LAST_UPDATED}.</p>
 
     <Section title="The short version">
       <ul>

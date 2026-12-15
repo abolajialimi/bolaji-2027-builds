@@ -5,15 +5,19 @@ name = "sjt"
 pages_build_output_dir = "./dist"
 compatibility_date = "2026-12-01"
 
-# Accounts, orders, messages, stock and the rest. Create it with `npx wrangler d1 create sjt`
-# and paste the database_id it prints below (the id isn't secret).
+# Accounts, orders, messages, stock, traffic counts and the rest. Create it in the Cloudflare
+# dashboard (Storage & databases → D1 → Create, name "sjt") or with `npx wrangler d1 create sjt`,
+# and paste its database ID below (the id isn't secret). A deploy fails while it's all zeros.
 [[d1_databases]]
 binding = "SJT_DB"
 database_name = "sjt"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
-# Customers' design files. Create it with `npx wrangler r2 bucket create sjt-uploads`.
-[[r2_buckets]]
-binding = "SJT_UPLOADS"
-bucket_name = "sjt-uploads"
+# Customers' design files: only the shop's design studio uses it. Off until the shop opens
+# (R2 asks for a payment card, even on the free plan). To turn on: create the bucket
+# (R2 → Create bucket → sjt-uploads, or `npx wrangler r2 bucket create sjt-uploads`) and
+# remove the # from the 3 lines below.
+# [[r2_buckets]]
+# binding = "SJT_UPLOADS"
+# bucket_name = "sjt-uploads"

@@ -119,7 +119,7 @@ async function deliver(ctx: Ctx, to: string, subject: string, text: string, kind
   return result;
 }
 
-const SIGNATURE = '\n\nSJT · Smoothies, Juices & Tea';
+const SIGNATURE = '\n\nSJT by Apinke Studio · Smoothies, Juices & Tea';
 
 function orderSummary(order: Order) {
   const lines = order.lines.map((line) => {
@@ -397,7 +397,7 @@ async function requestLink({ request, url, env, store }: Ctx) {
   // open links in advance can't use it up.
   const link = `${url.origin}/account/sign-in?token=${token}`;
   const sent = await sendEmail(env, email, 'Your SJT sign-in link',
-    `Hello,\n\nUse this link to sign in to SJT. It works once and expires in ${LINK_MINUTES} minutes:\n\n${link}\n\nIf you didn’t ask for it, you can ignore this email.\n\nSJT · Smoothies, Juices & Tea`);
+    `Hello,\n\nUse this link to sign in to SJT. It works once and expires in ${LINK_MINUTES} minutes:\n\n${link}\n\nIf you didn’t ask for it, you can ignore this email.${SIGNATURE}`);
   if (!sent && env.SJT_DEV_LOGIN_LINKS === 'true') {
     console.log(`[sjt] sign-in link for ${email}: ${link}`);
     return json({ ok: true, devLink: link });

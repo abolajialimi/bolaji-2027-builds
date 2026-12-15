@@ -58,16 +58,16 @@ const SEED: Seed[] = [
   ['built-seo', 'built', 'blog', 'done', 'Claude', 'SEO basics (search phrases in 7 places), Admin → SEO check, and Traffic reports', { notes: 'Plan: docs/SEO-AND-GROWTH.md.' }],
 
   ['p1-account', 'p1', 'both', 'todo', 'You', 'Create a Cloudflare account and a Pages project connected to GitHub', { blocker: true, high: true, notes: 'Root directory projects/02-smoothie-blog-app, build npm run build, output dist. Steps: docs/DATABASE.md. This alone is enough to put the blog online.' }],
-  ['p1-login', 'p1', 'shop', 'todo', 'You', 'Sign wrangler in on the Mac (npx wrangler login)', { blocker: true }],
-  ['p1-d1', 'p1', 'shop', 'todo', 'You', 'Create the D1 database and paste its id into wrangler.toml', { blocker: true, notes: 'npx wrangler d1 create sjt, then npm run db:migrate:remote. The blog works without it (page counting just stays off).' }],
-  ['p1-r2', 'p1', 'shop', 'todo', 'You', 'Create the R2 bucket for design files (sjt-uploads)', { blocker: true }],
+  ['p1-login', 'p1', 'shop', 'todo', 'You', 'Sign wrangler in on the Mac (npx wrangler login)', { notes: 'Optional: everything can be done in the dashboard. Handy for database backups (npm run db:backup).' }],
+  ['p1-d1', 'p1', 'shop', 'todo', 'You', 'Create the D1 database and paste its id into wrangler.toml', { blocker: true, notes: 'Dashboard: Storage & databases → D1 → Create “sjt”, then run migrations/0001_records.sql in its Console. Needed before the first deploy (docs/DATABASE.md).' }],
+  ['p1-r2', 'p1', 'shop', 'todo', 'You', 'Create the R2 bucket for design files (sjt-uploads)', { blocker: true, notes: 'Shop only. Then turn it on in wrangler.toml.' }],
   ['p1-admin', 'p1', 'shop', 'todo', 'You', 'Add SJT_ADMIN_EMAILS in the Pages project settings', { blocker: true }],
 
   ['p2-store', 'p2', 'shop', 'done', 'Claude', 'D1 storage layer and table'],
   ['p2-safe', 'p2', 'shop', 'done', 'Claude', 'Safe saves when requests arrive together (stock, receipts, page views)'],
   ['p2-test', 'p2', 'shop', 'done', 'Claude', 'Test on a local D1 and Cloudflare’s local server'],
 
-  ['p3-domain', 'p3', 'both', 'todo', 'You', 'Choose and buy the domain; set SJT_SITE_URL', { blocker: true, high: true, notes: 'Blog: canonical links and the sitemap for search engines. Shop: needed before email can be set up.' }],
+  ['p3-domain', 'p3', 'both', 'todo', 'You', 'Point the domain at Cloudflare and set SJT_SITE_URL', { blocker: true, high: true, notes: 'SJT launches at sjt.apinkestudio.com (apinkestudio.com bought Dec 14). Its own domain can come later; steps in docs/DATABASE.md.' }],
   ['p3-mapbox', 'p3', 'blog', 'todo', 'You', 'Restrict the Mapbox token to the site’s address', { blocker: true, notes: 'The token is visible in the page; without a restriction anyone can use it on your account.' }],
   ['p3-headers', 'p3', 'both', 'todo', 'Claude', 'Security headers (_headers file)'],
   ['p3-email', 'p3', 'shop', 'blocked', 'You', 'Resend account: verify the domain, set RESEND_API_KEY and SJT_EMAIL_FROM', { blocker: true, high: true, waitingOn: 'The domain', notes: 'Sign-in links, receipts and replies. Also needed to sign in to admin on the live site.' }],

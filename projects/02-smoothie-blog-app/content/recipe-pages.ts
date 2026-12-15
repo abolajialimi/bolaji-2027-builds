@@ -3,7 +3,7 @@
 // without running any JavaScript. What goes in them is in content/seo.ts.
 
 import { ingredientText, recipePath, type Recipe } from './recipe-schema';
-import { breadcrumbData, jsonLd, pageSeo, PAGES, productSeo, recipeSeo, SITE_NAME, websiteData, type PageSeo } from './seo';
+import { breadcrumbData, jsonLd, PARENT, pageSeo, PAGES, productSeo, recipeSeo, SITE_NAME, websiteData, type PageSeo } from './seo';
 import { products } from './shop-catalog';
 
 export { recipeDescription } from './seo';
@@ -27,7 +27,7 @@ function recipeData(recipe: Recipe, siteUrl?: string) {
     name: recipe.keyword ? `${recipe.title} (${recipe.keyword})` : recipe.title,
     description: seo.description,
     image: [absolute(recipe.image, siteUrl)],
-    author: { '@type': 'Organization', name: SITE_NAME },
+    author: { '@type': 'Organization', name: SITE_NAME, parentOrganization: { '@type': 'Organization', name: PARENT.name, url: PARENT.url } },
     recipeCategory: recipe.type,
     keywords: [recipe.keyword, `${recipe.type.toLowerCase()} recipe`, recipe.goal.toLowerCase()].filter(Boolean).join(', '),
     totalTime: `PT${recipe.time}M`,

@@ -6,8 +6,10 @@
 import { recipePath, type Recipe } from './recipe-schema';
 import type { Product } from './shop-catalog';
 
-export const SITE_NAME = 'SJT · Smoothies, Juices & Tea';
+export const SITE_NAME = 'SJT by Apinke Studio';
 export const SITE_SHORT = 'SJT';
+// The business that runs SJT. Its own site is apinkestudio.com.
+export const PARENT = { name: 'Apinke Studio', url: 'https://apinkestudio.com' };
 
 export type PageSeo = {
   path: string;
@@ -22,7 +24,7 @@ export type PageSeo = {
 
 // Public pages. Private ones (account, bag, checkout, admin) are never listed.
 export const PAGES: PageSeo[] = [
-  { path: '/blog', title: 'Smoothie, Juice & Tea Recipes · SJT', keyword: 'smoothie, juice and tea recipes', heading: 'Smoothie, juice & tea recipes. A little good in your glass.',
+  { path: '/blog', title: 'Smoothie, Juice & Tea Recipes · SJT by Apinke Studio', keyword: 'smoothie, juice and tea recipes', heading: 'Smoothie, juice & tea recipes. A little good in your glass.',
     description: 'Smoothie, juice and tea recipes for real life: blended, pressed or steeped, most in 10 minutes, each with the story of what’s in the glass.', index: true },
   { path: '/nearby', title: 'Smoothie & Juice Bars Near You · SJT', keyword: 'smoothie and juice bars near me', heading: 'Smoothie bars, juice bars & tea shops near you. Find a good sip nearby.',
     description: 'Find smoothie bars, juice bars and tea shops near you on a map, with opening hours and directions, or make the drink at home with an SJT recipe.', index: true },
@@ -152,7 +154,8 @@ export function breadcrumbData(items: [string, string][], siteUrl?: string) {
 
 export function websiteData(siteUrl?: string) {
   return {
-    '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, alternateName: SITE_SHORT,
+    '@context': 'https://schema.org', '@type': 'WebSite', name: SITE_NAME, alternateName: [SITE_SHORT, 'SJT Smoothies, Juices & Tea'],
+    publisher: { '@type': 'Organization', name: SITE_NAME, parentOrganization: { '@type': 'Organization', name: PARENT.name, url: PARENT.url } },
     ...(siteUrl ? { url: `${siteUrl}/blog`, potentialAction: { '@type': 'SearchAction', target: `${siteUrl}/blog?q={search_term_string}`, 'query-input': 'required name=search_term_string' } } : {}),
   };
 }

@@ -19,27 +19,47 @@ only if nobody else saved that record in between, and retry if they did. That ke
 counts, payment confirmation, receipts, page views and the hourly cleanup correct when several
 requests arrive at once.
 
-## Setting it up (Phase 1, in your Cloudflare account)
+## Setting it up: the blog at sjt.apinkestudio.com
 
-You do these, because they need your account. Each takes a few minutes.
+You do these, because they need your Cloudflare and GitHub accounts. Everything is in the
+Cloudflare dashboard; no command line needed. The shop stays closed throughout.
 
-1. **Cloudflare account and Pages project.** In the Cloudflare dashboard: Workers & Pages →
-   Create → Pages → Connect to Git → choose the repository.
+1. **apinkestudio.com is Active in Cloudflare** (its nameservers point to Cloudflare). Keep the
+   Google mail records (MX, SPF, `google._domainkey`) as they are.
+2. **Create the database.** Storage & databases → D1 → Create → name `sjt`. Copy its
+   **Database ID** into `wrangler.toml` (`database_id`; it isn't secret), or send it to Claude
+   to do. Then create the table: open the database → **Console**, paste everything in
+   `migrations/0001_records.sql`, and run it.
+3. **Create the Pages project.** Workers & Pages → Create → Pages → **Connect to Git** → allow
+   Cloudflare to read the `bolaji-2027-builds` repository → choose it.
+   - Production branch: `main`
+   - Framework preset: None
    - Root directory: `projects/02-smoothie-blog-app`
-   - Build command: `npm run build` · Output directory: `dist`
-   - Don't add a custom domain yet.
-2. **Sign wrangler in** (on your Mac, once): `npx wrangler login`. It opens Cloudflare in your
-   browser to approve.
-3. **Create the database:** `npx wrangler d1 create sjt`. Copy the `database_id` it prints into
-   `wrangler.toml` (it isn't secret), then create the table:
-   `npm run db:migrate:remote -w @bolaji/smoothie-blog`.
-4. **Create the file bucket:** `npx wrangler r2 bucket create sjt-uploads`.
-5. **Bindings and settings.** Pages reads `wrangler.toml`, which binds `SJT_DB` and
-   `SJT_UPLOADS`. In the Pages project → Settings → Variables and secrets, add at least
-   `SJT_ADMIN_EMAILS` (your email). Leave `SJT_SHOP_OPEN` unset until launch.
+   - Build command: `npm run build` · Build output directory: `dist`
+4. **Settings, before the first build** (the same screen, Environment variables, or later in
+   the project → Settings → Variables and secrets). Add for Production and Preview:
 
-The rest (Resend, Stripe, GitHub token for the recipe editor) comes in Phase 3. Until then
-the live site can't email sign-in links, so nobody can sign in there yet; that's expected.
+   | Name | Value | Type |
+   |---|---|---|
+   | `SJT_SITE_URL` | `https://sjt.apinkestudio.com` | Text |
+   | `VITE_MAPBOX_ACCESS_TOKEN` | the token from your `.env.local` (restrict it to `sjt.apinkestudio.com` in Mapbox first) | Text |
+   | `SJT_ADMIN_EMAILS` | your email | Secret |
+   | `NODE_VERSION` | `22` | Text |
+
+   Leave `SJT_SHOP_OPEN` and `VITE_SJT_COMMERCE_PREVIEW` unset: the shop stays closed.
+5. **Save and deploy.** The first build takes a few minutes. Cloudflare gives it a private
+   `…pages.dev` address: that's the preview to check (launch board: blog check).
+6. **Put it on the address.** Project → **Custom domains → Set up a custom domain** →
+   `sjt.apinkestudio.com`. Cloudflare adds the DNS record itself.
+7. **Search engines.** In Google Search Console, add `https://sjt.apinkestudio.com`, verify it
+   (Cloudflare can add the record for you), and submit `https://sjt.apinkestudio.com/sitemap.xml`.
+
+Each push to `main` deploys again. Until Resend is set up (Phase 3), the live site can't email
+sign-in links, so admin there can't be opened yet; Traffic data is still collected meanwhile.
+
+**Later, for the shop:** R2 file storage (turn it on in `wrangler.toml`), Resend, Stripe, and
+the GitHub token for the recipe editor. If SJT moves to its own domain, change `SJT_SITE_URL`,
+add the domain, and redirect `sjt.apinkestudio.com` to it with a Cloudflare redirect rule.
 
 ## Trying the live setup on your Mac
 
